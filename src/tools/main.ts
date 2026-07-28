@@ -8,12 +8,21 @@ import { getDanhMucHocPhan } from "./ctu/danhMucHocPhan";
 import { getThoiKhoaBieu } from "./ctu/thoiKhoaBieu";
 
 const weatherTool = tool(
-  (input) => getWeather(input.city),
+  async (input) => {
+    try {
+      const data = await getWeather(input.city);
+      return JSON.stringify(data);
+    } catch (error) {
+      const msg = error?.response?.data?.message || error?.message || 'unknown error';
+      console.error('weatherTool ERROR:', msg);
+      return `Không thể lấy thông tin thời tiết cho "${input.city}": ${msg}`;
+    }
+  },
   {
     name: "get_weather",
-    description: "Get the weather for a given city",
+    description: "Lấy thông tin thời tiết. Được gọi mỗi khi có yêu cầu lấy thông tin liên quan về thời tiết, sức gió, nhiệt độ,...",
     schema: z.object({
-      city: z.string().describe("The city to get the weather for"),
+      city: z.string().describe("Tên thành phố cần lấy thông tin thời tiết. Dùng tên thật của thành phố bằng tiếng Anh hoặc tiếng Việt không dấu. Ví dụ: 'Can Tho', 'Ho Chi Minh City', 'Ha Noi', 'An Giang',..."),
     }),
   }
 );
@@ -22,9 +31,9 @@ const scrapeOutageTool = tool(
   (input) => scrapeOutageSchedule(input.slug),
   {
     name: "scrape_outage_schedule",
-    description: "Scrape the outage schedule for a given slug",
+    description: "Lấy thông tin lịch cúp điện. Được gọi mỗi khi có yêu cầu liên quan đến lịch cúp điện, lịch sửa chữa điện,...",
     schema: z.object({
-      slug: z.string().describe("The slug for the location to scrape"),
+      slug: z.string().describe("Slug của địa điểm cần lấy thông tin, ví dụ: ninh-kieu-can-tho, thanh-pho-ho-chi-minh,... Hoặc tỉnh thành phố: ninh-kieu-can-tho, long-xuyen-an-giang,..."),
     }),
   }
 );
@@ -35,12 +44,12 @@ const danhMucHocPhanTool = tool(
       const data = await getDanhMucHocPhan({ namHoc, hocKy, maHocPhan });
       return JSON.stringify(data);
     } catch (error) {
-      console.error("RAW ERROR:", error); // thêm dòng này
+      console.error("RAW ERROR:", error);
     }
   },
   {
     name: "get_danh_muc_hoc_phan",
-    description: "Lấy danh sách học phần theo năm học, học kỳ, và mã/từ khoá học phần.",
+    description: "Lấy danh sách học phần theo năm học, học kỳ, và mã/từ khoá học phần. Được gọi mỗi khi có yêu cầu lấy thông tin liên quan đến học phần, môn học,...",
     schema: z.object({
       namHoc: z.string().describe("Năm học, ví dụ 2025-2026"),
       hocKy: z.number().describe("Học kỳ, ví dụ 1, 2, 3"),
@@ -61,7 +70,7 @@ const thoiKhoaBieuTool = tool(
   },
   {
     name: "get_thoi_khoa_bieu",
-    description: "Lấy thời khoá biểu và học phí theo năm học và học kỳ.",
+    description: "Lấy thời khoá biểu và học phí theo năm học và học kỳ. Được gọi mỗi khi có yêu cầu lấy thông tin liên quan đến thời khoá biểu, lịch học, học phí,...",
     schema: z.object({
       namHoc: z.string().describe("Năm học, ví dụ 2025-2026"),
       hocKy: z.number().describe("Học kỳ, ví dụ 1, 2, 3"),
@@ -69,4 +78,9 @@ const thoiKhoaBieuTool = tool(
   }
 );
 
-export { weatherTool, scrapeOutageTool, danhMucHocPhanTool, thoiKhoaBieuTool };
+export {
+  weatherTool,
+  scrapeOutageTool,
+  danhMucHocPhanTool,
+  thoiKhoaBieuTool
+};
