@@ -22,6 +22,9 @@ export abstract class BaseAgent {
   /** Cấp bậc của agent — quyết định tools nào được phép dùng */
   abstract readonly rank: AgentRank;
 
+  /** Mô tả ngắn gọn về agent (dùng cho UI pick agent) */
+  abstract readonly description: string;
+
   /** System prompt — nhân cách và hành vi của agent */
   abstract readonly systemPrompt: string;
 

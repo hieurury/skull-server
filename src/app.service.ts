@@ -25,6 +25,7 @@ export class AppService {
       rank: rankLabel[agent.rank] ?? String(agent.rank),
       model: agent.model,
       tools: agent.getTools().map((t: any) => t.name ?? 'unknown'),
+      description: agent.description,
     }));
   }
 
@@ -76,12 +77,18 @@ export class AppService {
       ...emotionMessages,
     ];
 
+    const meta = (lastMessage as any)?.response_metadata;
+    const usageMetadata = (lastMessage as any)?.usage_metadata;
+    const total =
+      usageMetadata?.total_tokens ??
+      meta?.usageMetadata?.totalTokenCount ??
+      meta?.tokenUsage?.totalTokens ?? 0;
+
     return {
       agentName: agent.name,
       messages,
       time: Date.now(),
-      tokens:
-        (lastMessage.response_metadata as any)?.tokenUsage?.totalTokens || 0,
+      tokens: total,
     };
   }
 
@@ -148,11 +155,15 @@ export class AppService {
 
       // ── Token usage — emit sau khi LLM hoàn thành ────────────────
       if (event.event === 'on_chat_model_end' && !delegating) {
-        const meta = event.data?.output?.response_metadata;
-        // Gemini: usageMetadata.totalTokenCount | OpenAI: tokenUsage.totalTokens
-        const usage = meta?.usageMetadata ?? meta?.tokenUsage;
+        const output = event.data?.output;
+        const meta = output?.response_metadata;
+        const usageMetadata = output?.usage_metadata; // Standard LangChain usage for chunks
+
         const total =
-          usage?.totalTokenCount ?? usage?.totalTokens ?? 0;
+          usageMetadata?.total_tokens ??
+          meta?.usageMetadata?.totalTokenCount ??
+          meta?.tokenUsage?.totalTokens ?? 0;
+
         if (total > 0) {
           yield { agentName, type: 'tokens', content: '', tokens: total };
         }
