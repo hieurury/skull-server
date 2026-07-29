@@ -18,6 +18,18 @@ export class AppController {
     return this.appService.getAgents();
   }
 
+  /**
+   * GET /agent/ping
+   *
+   * Dùng để đánh thức server khi nó đang ngủ đông (Render free tier).
+   * Client gọi khi khởi động app, chờ response để biết server đã sẵn sàng.
+   */
+  @Get('/ping')
+  @HttpCode(200)
+  ping() {
+    return { status: 'ok', timestamp: Date.now() };
+  }
+
   @Post("/ask")
   chatAgent(@Body() body: ChatRequest) {
     return this.appService.runAgent(

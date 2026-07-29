@@ -41,9 +41,10 @@ export type AgentResponse = {
  */
 export type StreamChunk = {
   agentName: string;
-  type: 'chunk' | 'emotion' | 'done' | 'end' | 'error';
+  type: 'chunk' | 'emotion' | 'done' | 'end' | 'error' | 'tokens';
   content: string;
-  mood?: string;  // chỉ có khi type = 'emotion'
+  mood?: string;    // chỉ có khi type = 'emotion'
+  tokens?: number;  // chỉ có khi type = 'tokens'
 };
 
 

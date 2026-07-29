@@ -146,6 +146,18 @@ export class AppService {
         }
       }
 
+      // ── Token usage — emit sau khi LLM hoàn thành ────────────────
+      if (event.event === 'on_chat_model_end' && !delegating) {
+        const meta = event.data?.output?.response_metadata;
+        // Gemini: usageMetadata.totalTokenCount | OpenAI: tokenUsage.totalTokens
+        const usage = meta?.usageMetadata ?? meta?.tokenUsage;
+        const total =
+          usage?.totalTokenCount ?? usage?.totalTokens ?? 0;
+        if (total > 0) {
+          yield { agentName, type: 'tokens', content: '', tokens: total };
+        }
+      }
+
       // ── Tool bắt đầu — detect delegation ─────────────────────────
       if (event.event === 'on_tool_start' && event.name === 'delegate_to_agent') {
         // LangChain wrap input 2 tầng: event.data.input.input = JSON string thực
