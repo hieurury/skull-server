@@ -72,22 +72,6 @@ export class AppService {
         }
       }
 
-      // ── Token text từ LLM của ADMINISTRATOR (e.g. replies when @all is used) ─────────
-      if (event.event === 'on_chat_model_stream') {
-        const chunkContent = event.data?.chunk?.content;
-        let token = '';
-        if (typeof chunkContent === 'string') {
-          token = chunkContent;
-        } else if (Array.isArray(chunkContent)) {
-          token = chunkContent
-            .map((p: any) => (typeof p === 'string' ? p : (p?.text ?? '')))
-            .join('');
-        }
-        if (token) {
-          yield { agentName: 'administrator', type: 'chunk', content: token };
-        }
-      }
-
       // ── ADMINISTRATOR gọi call_agent: stream sub-agent trực tiếp ─────────
       if (event.event === 'on_tool_start' && event.name === 'call_agent') {
         if (hopCount >= administratorAgent.getTools().length) {
