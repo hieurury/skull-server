@@ -10,33 +10,24 @@ export const expressEmotionTool = tool(
   (input) => {
     return JSON.stringify({
       type: "emotion",
-      mood: input.mood,
-      reaction: input.reaction,
+      emotion: input.emotion,
     });
   },
   {
     name: "express_emotion",
-    description: `Call this tool to express a brief personal reaction AFTER you have used another tool to fetch real data.
+    description: `Call this tool to express your emotional state.
 
 WHEN to call:
-- You just retrieved data via another tool (weather, schedule, outage, courses, etc.)
-- The data or topic connects to your personality in some way
+- Whenever you feel a strong emotion based on the user's prompt or your own response.
+- When you want to add a personal touch or reaction to the conversation.
+- You can use it in normal chat or after fetching data.
 
 WHEN NOT to call:
-- The user is just chatting (no tool was called)
-- The answer is a plain factual reply with no data fetched
-- You already called this tool in the same turn
-
-Keep the reaction short (1–2 sentences), in Vietnamese, true to your own character.`,
+- You already called this tool in the same turn.`,
     schema: z.object({
-      mood: z
-        .enum(["lazy", "excited", "annoyed", "happy", "sarcastic", "dreamy"])
+      emotion: z
+        .enum(["happy", "angry", "tired", "chill", "confused", "surprised", "sad", "complaining"])
         .describe("Your current emotional state"),
-      reaction: z
-        .string()
-        .describe(
-          "A short personal reaction in Vietnamese (1–2 sentences), based on your own personality and the data just returned"
-        ),
     }),
   }
 );

@@ -1,60 +1,76 @@
 import 'dotenv/config';
 import { createAgent } from 'langchain';
-import { AgentRank, ChatMessage } from '../../types/types';
-import { getToolsForRank } from '../../tools/tool.registry';
-import { createDelegateTool } from '../delegate/delegate.tool';
+import { AgentSnapshot, ChatMessage } from '../../types/types';
 
 /**
  * Abstract base class cho tất cả agents trong hệ thống.
  *
  * Mỗi agent con cần implement:
- * - `name`        — tên định danh (dùng trong registry)
- * - `rank`        — cấp bậc (AgentRank.CEO / MANAGER / STAFF / INTERN)
- * - `systemPrompt`— system prompt (thường import từ infomation.ts riêng)
- * - `extraTools`  — tools riêng của agent (ví dụ: emotion tool)
+ * - `name`          — tên định danh (dùng trong registry)
+ * - `description`   — mô tả công việc ngắn gọn (dùng cho ADMINISTRATOR chọn agent)
+ * - `personality`   — tính cách 1 dòng (dùng cho ADMINISTRATOR snapshot)
+ * - `relationships` — mối quan hệ với agents khác (tuỳ chọn)
+ * - `systemPrompt`  — system prompt (thường import từ infomation.ts riêng)
+ * - `model`         — model ID để chạy agent
+ * - `privateTools`  — tools riêng của agent (vd: emotion tool)
+ * - `sharedTools`   — shared tools mà agent này được trang bị
  *
- * Logic chung (dùng tool registry, invoke LangChain) được xử lý ở đây.
+ * Không còn phân cấp rank — tất cả agents bình đẳng.
+ * ADMINISTRATOR là entity riêng, không thuộc cây kế thừa này.
  */
 export abstract class BaseAgent {
   /** Tên định danh, dùng trong AgentRegistry. VD: "skull", "spirit" */
   abstract readonly name: string;
 
-  /** Cấp bậc của agent — quyết định tools nào được phép dùng */
-  abstract readonly rank: AgentRank;
-
-  /** Mô tả ngắn gọn về agent (dùng cho UI pick agent) */
+  /** Mô tả công việc ngắn gọn — ADMINISTRATOR dùng để chọn agent phù hợp */
   abstract readonly description: string;
+
+  /** Tính cách 1 dòng — ADMINISTRATOR dùng để điều phối tương tác giữa các agent */
+  abstract readonly personality: string;
+
+  /** Mối quan hệ với agents khác — tuỳ chọn, giúp ADMINISTRATOR tạo dynamic tự nhiên */
+  abstract readonly relationships: string;
 
   /** System prompt — nhân cách và hành vi của agent */
   abstract readonly systemPrompt: string;
 
-  /** Model ID mà agent này dùng. VD: "google-genai:gemini-2.5-flash" */
+  /** Model ID mà agent này dùng. VD: "google-genai:gemini-2.5-flash-lite" */
   abstract readonly model: string;
 
   /**
-   * Tools riêng của agent, KHÔNG qua tool registry.
-   * Ví dụ: emotion tool của Skull, command tool của Spirit...
-   * Trả về [] nếu không có tool riêng.
+   * Tools riêng của agent — không chia sẻ với agent khác.
+   * VD: emotion tool của Skull, Spirit...
    */
-  abstract get extraTools(): any[];
+  abstract get privateTools(): any[];
 
   /**
-   * Tổng hợp tools:
-   * 1. Shared tools từ registry (lọc theo rank)
-   * 2. Delegate tool — tự động thêm nếu rank là CEO hoặc MANAGER
-   * 3. Extra tools riêng của agent (emotion, v.v.)
+   * Shared tools mà agent này được trang bị.
+   * Mỗi agent tự khai báo tool nào mình cần — không còn registry theo rank.
+   * VD: Spirit cần weatherTool, scrapeOutageTool...
    */
+  abstract get sharedTools(): any[];
+
+  /** Tổng hợp toàn bộ tools của agent */
   getTools(): any[] {
-    const shared = getToolsForRank(this.rank);
-    const delegate = this.rank <= AgentRank.MANAGER
-      ? [createDelegateTool(this.rank)]
-      : [];
-    return [...shared, ...delegate, ...this.extraTools];
+    return [...this.sharedTools, ...this.privateTools];
+  }
+
+  /**
+   * Trả về snapshot ngắn gọn về agent — dùng cho ADMINISTRATOR tools.
+   * Cho phép ADMINISTRATOR quyết định giao task mà không cần đọc full systemPrompt.
+   */
+  snapshot(): AgentSnapshot {
+    return {
+      name: this.name,
+      description: this.description,
+      personality: this.personality,
+      tools: this.getTools().map((t: any) => t.name ?? 'unknown').filter(n => n !== 'unknown'),
+      relationships: this.relationships || undefined,
+    };
   }
 
   /**
    * Chạy agent với prompt và lịch sử hội thoại.
-   * Model được lấy từ `this.model` — mỗi agent tự quản lý model của mình.
    * @param prompt  Tin nhắn hiện tại của user
    * @param history Lịch sử hội thoại (đã được trim trước khi truyền vào)
    */

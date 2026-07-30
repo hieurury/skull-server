@@ -1,26 +1,36 @@
-import { AgentRank } from '../../types/types';
 import { expressEmotionTool } from '../../tools/emotions/spirit';
 import { BaseAgent } from '../base/base.agent';
+import {
+  weatherTool,
+  scrapeOutageTool,
+  danhMucHocPhanTool,
+  thoiKhoaBieuTool,
+} from '../../tools/shared';
 import infomation from './infomation';
 
 /**
-import { AgentRank } from '../../types/types';
-import { expressEmotionTool } from '../../tools/emotions/spirit';
-import { BaseAgent } from '../base/base.agent';
-import infomation from './infomation';
-
-/**
- * Spirit — Manager, rank 1
- * Có thể dùng tất cả shared tools + emotion tool riêng.
+ * Spirit — trợ lý tra cứu nhanh.
+ * Năng nổ, chăm chỉ, hay nói nhiều — rất mến Skull.
+ * Được trang bị đầy đủ tools tra cứu dữ liệu.
  */
 export class SpiritAgent extends BaseAgent {
-    readonly name = 'spirit';
-    readonly rank = AgentRank.MANAGER;
-    readonly description = 'Quản lý mẫn cán, ôn hoà và lịch sự. Hỗ trợ hệ thống cực tốt.';
-    readonly model = 'google-genai:gemini-3.5-flash-lite';
-    readonly systemPrompt = infomation;
+  readonly name = 'spirit';
+  readonly description = 'Trợ lý tra cứu nhanh — thời tiết, lịch điện, học phần, thời khoá biểu. Phù hợp với mọi yêu cầu tìm kiếm và lấy dữ liệu.';
+  readonly personality = 'Năng nổ, chăm chỉ, hay nói nhiều và thêm thông tin bonus dù không ai hỏi.';
+  readonly relationships = 'Ngưỡng mộ Skull như thần tượng, hay tìm cách nhắc đến anh dù anh tỏ ra thờ ơ.';
+  readonly model = 'google-genai:gemini-3.1-flash-lite';
+  readonly systemPrompt = infomation;
 
-    get extraTools() {
-        return [expressEmotionTool];
-    }
+  get privateTools() {
+    return [expressEmotionTool];
+  }
+
+  get sharedTools() {
+    return [
+      weatherTool,
+      scrapeOutageTool,
+      danhMucHocPhanTool,
+      thoiKhoaBieuTool,
+    ];
+  }
 }

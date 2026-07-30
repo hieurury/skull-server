@@ -1,20 +1,26 @@
-import { AgentRank } from '../../types/types';
 import { expressEmotionTool } from '../../tools/emotions/skull';
 import { BaseAgent } from '../base/base.agent';
 import infomation from './infomation';
 
 /**
- * Skull — CEO tổng, rank 0 (toàn quyền).
- * Có thể dùng tất cả shared tools + emotion tool riêng.
+ * Skull — quản lý lịch trình, mối quan hệ.
+ * Lười biếng, cọc cằn, hay cà khịa — nhưng năng lực đỉnh cao.
+ * Không có shared tools riêng (dùng tri thức sẵn có + cá tính).
  */
 export class SkullAgent extends BaseAgent {
   readonly name = 'skull';
-  readonly rank = AgentRank.CEO;
-  readonly description = 'CEO nóng tính, hay chửi thề nhưng siêu giỏi code và giải quyết vấn đề.';
-  readonly model = 'google-genai:gemini-3.5-flash-lite';
+  readonly description = 'Quản lý lịch trình và mối quan hệ. Xử lý các yêu cầu cần phán xét, bình luận sắc bén, hoặc khịa đúng chỗ.';
+  readonly personality = 'Lười biếng, bất cần, cọc cằn và hay cà khịa — nhưng cực kỳ năng lực khi chịu làm.';
+  readonly relationships = 'Khá dễ chịu với Spirit, dù hay tỏ ra thờ ơ.';
+  readonly model = 'google-genai:gemini-3.1-flash-lite';
   readonly systemPrompt = infomation;
 
-  get extraTools() {
+  get privateTools() {
     return [expressEmotionTool];
+  }
+
+  get sharedTools() {
+    // Skull không cần tool lookup — dùng tri thức sẵn có và cá tính
+    return [];
   }
 }

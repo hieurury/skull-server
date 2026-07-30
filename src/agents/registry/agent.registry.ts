@@ -4,6 +4,7 @@ import { SpiritAgent } from '../spirit/spirit.agent';
 
 /**
  * Registry trung tâm cho tất cả agents trong hệ thống.
+ * ADMINISTRATOR không được đăng ký ở đây — nó là singleton riêng.
  *
  * Để thêm agent mới:
  *   1. Tạo class extends BaseAgent trong thư mục agents/<tên>/
@@ -16,7 +17,7 @@ class AgentRegistry {
   constructor() {
     this.agents = new Map<string, BaseAgent>([
       // ── Đăng ký agents tại đây ──────────────────────────────────
-      ['skull', new SkullAgent()],
+      ['skull',  new SkullAgent()],
       ['spirit', new SpiritAgent()],
       // ['fish',   new FishAgent()],
       // ['star',   new StarAgent()],

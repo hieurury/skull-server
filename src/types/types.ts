@@ -11,13 +11,13 @@ export type ChatMessage = {
 /**
  * Một phản hồi đơn lẻ từ agent.
  * - 'answer': câu trả lời thông tin chính
- * - 'emotion': phản ứng cảm xúc/cá tính của Skull (nếu có)
+ * - 'emotion': phản ứng cảm xúc/cá tính của agent (nếu có)
  */
 export type MessageItem = {
   type: 'answer' | 'emotion';
   content: string;
   mood?: string;
-  /** Agent nào phát ra message này. Hữu ích khi có delegation chain. */
+  /** Agent nào phát ra message này. */
   agentName?: string;
 };
 
@@ -38,31 +38,24 @@ export type AgentResponse = {
  * - 'done'    : agent hiện tại kết thúc lượt của mình
  * - 'end'     : toàn bộ chain kết thúc
  * - 'error'   : lỗi xảy ra trong quá trình stream
+ * - 'tokens'  : thống kê token usage
  */
 export type StreamChunk = {
   agentName: string;
-  type: 'chunk' | 'emotion' | 'done' | 'end' | 'error' | 'tokens';
+  type: 'chunk' | 'emotion' | 'done' | 'end' | 'error' | 'tokens' | 'warning';
   content: string;
-  mood?: string;    // chỉ có khi type = 'emotion'
+  emotion?: string; // loại biểu cảm (chỉ có khi type = 'emotion')
   tokens?: number;  // chỉ có khi type = 'tokens'
 };
 
-
-
 /**
- * Phân cấp rank của agent.
- * Số nhỏ hơn = quyền hạn cao hơn.
- * CEO (0) có toàn quyền; INTERN (3) có ít quyền nhất.
+ * Thông tin tóm tắt về một agent — dùng cho ADMINISTRATOR tool.
+ * Cho phép ADMINISTRATOR quyết định giao task cho ai mà không cần đọc full systemPrompt.
  */
-export enum AgentRank {
-  CEO = 0, // Skull — toàn quyền tuyệt đối
-  MANAGER = 1, // Spirit — quản lý, nhiều quyền
-  STAFF = 2, // Fish  — nhân viên thường
-  INTERN = 3, // Star  — tập sự, ít quyền nhất
-}
-
-export type Agent = {
+export type AgentSnapshot = {
   name: string;
-  rank: AgentRank;
-  model: string;
-}
+  description: string;     // mô tả công việc ngắn gọn
+  personality: string;     // tính cách 1 dòng
+  tools: string[];         // tên các tool agent có thể dùng
+  relationships?: string;  // mối quan hệ với agents khác (tuỳ chọn)
+};
