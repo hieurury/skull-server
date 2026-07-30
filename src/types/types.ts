@@ -54,6 +54,7 @@ export type StreamChunk = {
  */
 export type AgentSnapshot = {
   name: string;
+  role: string;            // vai trò
   description: string;     // mô tả công việc ngắn gọn
   personality: string;     // tính cách 1 dòng
   tools: string[];         // tên các tool agent có thể dùng

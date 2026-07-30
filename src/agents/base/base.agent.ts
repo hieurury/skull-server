@@ -22,6 +22,9 @@ export abstract class BaseAgent {
   /** Tên định danh, dùng trong AgentRegistry. VD: "skull", "spirit" */
   abstract readonly name: string;
 
+  /** Vai trò ngắn gọn hiển thị UI (VD: Quản lý công việc) */
+  abstract readonly role: string;
+
   /** Mô tả công việc ngắn gọn — ADMINISTRATOR dùng để chọn agent phù hợp */
   abstract readonly description: string;
 
@@ -62,6 +65,7 @@ export abstract class BaseAgent {
   snapshot(): AgentSnapshot {
     return {
       name: this.name,
+      role: this.role,
       description: this.description,
       personality: this.personality,
       tools: this.getTools().map((t: any) => t.name ?? 'unknown').filter(n => n !== 'unknown'),
