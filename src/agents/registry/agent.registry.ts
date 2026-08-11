@@ -1,6 +1,8 @@
 import { BaseAgent } from '../base/base.agent';
 import { SkullAgent } from '../skull/skull.agent';
 import { SpiritAgent } from '../spirit/spirit.agent';
+import { KeeperAgent } from '../keeper/keeper.agent';
+import { HandyAgent } from '../handy/handy.agent';
 
 /**
  * Registry trung tâm cho tất cả agents trong hệ thống.
@@ -19,6 +21,8 @@ class AgentRegistry {
       // ── Đăng ký agents tại đây ──────────────────────────────────
       ['skull',  new SkullAgent()],
       ['spirit', new SpiritAgent()],
+      ['keeper', new KeeperAgent()],
+      ['handy',  new HandyAgent()],
       // ['fish',   new FishAgent()],
       // ['star',   new StarAgent()],
       // ────────────────────────────────────────────────────────────

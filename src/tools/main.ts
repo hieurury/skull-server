@@ -4,8 +4,6 @@ import { tool } from "langchain/tools";
 // 1. thời tiết
 import { getWeather } from "./weather";
 import { scrapeOutageSchedule } from "./scrapeOutageTool";
-import { getDanhMucHocPhan } from "./ctu/danhMucHocPhan";
-import { getThoiKhoaBieu } from "./ctu/thoiKhoaBieu";
 
 const weatherTool = tool(
   async (input) => {
@@ -38,49 +36,8 @@ const scrapeOutageTool = tool(
   }
 );
 
-const danhMucHocPhanTool = tool(
-  async ({ namHoc, hocKy, maHocPhan }) => {
-    try {
-      const data = await getDanhMucHocPhan({ namHoc, hocKy, maHocPhan });
-      return JSON.stringify(data);
-    } catch (error) {
-      console.error("RAW ERROR:", error);
-    }
-  },
-  {
-    name: "get_danh_muc_hoc_phan",
-    description: "Lấy danh sách học phần theo năm học, học kỳ, và mã/từ khoá học phần. Được gọi mỗi khi có yêu cầu lấy thông tin liên quan đến học phần, môn học,...",
-    schema: z.object({
-      namHoc: z.string().describe("Năm học, ví dụ 2025-2026"),
-      hocKy: z.number().describe("Học kỳ, ví dụ 1, 2, 3"),
-      maHocPhan: z.string().describe("Mã hoặc từ khoá học phần, ví dụ 'CT295'"),
-    }),
-  }
-);
-
-const thoiKhoaBieuTool = tool(
-  async ({ namHoc, hocKy }) => {
-    try {
-      const data = await getThoiKhoaBieu({ namHoc, hocKy });
-      return JSON.stringify(data);
-    } catch (error) {
-      console.error("RAW ERROR:", error);
-      throw new Error(`Error fetching thời khoá biểu: ${error.message}`);
-    }
-  },
-  {
-    name: "get_thoi_khoa_bieu",
-    description: "Lấy thời khoá biểu và học phí theo năm học và học kỳ. Được gọi mỗi khi có yêu cầu lấy thông tin liên quan đến thời khoá biểu, lịch học, học phí,...",
-    schema: z.object({
-      namHoc: z.string().describe("Năm học, ví dụ 2025-2026"),
-      hocKy: z.number().describe("Học kỳ, ví dụ 1, 2, 3"),
-    }),
-  }
-);
 
 export {
   weatherTool,
-  scrapeOutageTool,
-  danhMucHocPhanTool,
-  thoiKhoaBieuTool
+  scrapeOutageTool
 };

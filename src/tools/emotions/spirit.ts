@@ -18,12 +18,12 @@ export const expressEmotionTool = tool(
         description: `Call this tool to express your emotional state.
 
 WHEN to call:
-- Whenever you feel a strong emotion based on the user's prompt or your own response.
-- When you want to add a personal touch or reaction to the conversation.
-- You can use it in normal chat or after fetching data.
+- Only call this occasionally when the emotion is VERY strong.
+- Do NOT call this for every response. Use it rarely (e.g. 1 out of 5 times) to keep it impactful.
+- You can use it when you have a significant reaction, but limit usage to avoid spam.
 
 WHEN NOT to call:
-- You already called this tool in the same turn.`,
+- You already called this tool recently or in the same turn.`,
         schema: z.object({
             emotion: z
                 .enum(["happy", "angry", "tired", "chill", "confused", "surprised", "sad", "complaining"])

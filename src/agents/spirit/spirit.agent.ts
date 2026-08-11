@@ -3,8 +3,6 @@ import { BaseAgent } from '../base/base.agent';
 import {
   weatherTool,
   scrapeOutageTool,
-  danhMucHocPhanTool,
-  thoiKhoaBieuTool,
 } from '../../tools/shared';
 import infomation from './infomation';
 
@@ -30,8 +28,6 @@ export class SpiritAgent extends BaseAgent {
     return [
       weatherTool,
       scrapeOutageTool,
-      danhMucHocPhanTool,
-      thoiKhoaBieuTool,
     ];
   }
 }

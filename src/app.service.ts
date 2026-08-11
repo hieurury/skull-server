@@ -34,11 +34,18 @@ export class AppService {
   async *streamAgent(
     prompt: string,
     history: ChatMessage[] = [],
+    userContext?: {
+      accountId?: string;
+      userId?: string;
+      username?: string;
+      permission_level?: number;
+      name?: string;
+    },
   ): AsyncGenerator<StreamChunk> {
     const trimmedHistory = history.slice(-(MAX_HISTORY_TURNS * 2));
 
     try {
-      yield* this.streamAdministrator(prompt, trimmedHistory);
+      yield* this.streamAdministrator(prompt, trimmedHistory, userContext);
     } catch (err: any) {
       yield { agentName: 'administrator', type: 'error', content: err?.message ?? 'Unknown error' };
     }
@@ -53,10 +60,25 @@ export class AppService {
   private async *streamAdministrator(
     prompt: string,
     history: ChatMessage[],
+    userContext?: {
+      accountId?: string;
+      userId?: string;
+      username?: string;
+      permission_level?: number;
+      name?: string;
+    },
   ): AsyncGenerator<StreamChunk> {
     let hopCount = 0;
 
-    for await (const event of administratorAgent.streamRun(prompt, history)) {
+    const userContextStr = userContext
+      ? `[Thông tin người dùng đang gọi: Username="${userContext.username}", UserID="${userContext.userId}", AccountID="${userContext.accountId}", PermissionLevel=${userContext.permission_level ?? 0}${userContext.name ? `, Tên="${userContext.name}"` : ''}]`
+      : '';
+
+    const promptWithContext = userContextStr
+      ? `${prompt}\n\n${userContextStr}`
+      : prompt;
+
+    for await (const event of administratorAgent.streamRun(promptWithContext, history)) {
 
       // ── ADMINISTRATOR gọi send_system_warning: gửi cảnh báo ─────────
       if (event.event === 'on_tool_start' && event.name === 'send_system_warning') {
@@ -102,7 +124,7 @@ export class AppService {
         console.log(`[ADMINISTRATOR] hop ${hopCount}: call_agent → ${targetName}`);
 
         // Stream sub-agent trực tiếp về client
-        yield* this.streamSubAgent(targetName, task, context);
+        yield* this.streamSubAgent(targetName, task, context, userContextStr);
       }
     }
 
@@ -119,12 +141,17 @@ export class AppService {
     agentName: string,
     task: string,
     context?: string,
+    userContextStr?: string,
   ): AsyncGenerator<StreamChunk> {
     const agent = agentRegistry.get(agentName);
 
-    // Build full prompt (task + optional context từ ADMINISTRATOR)
-    const fullPrompt = context
-      ? `${task}\n\n[Ngữ cảnh bổ sung từ hệ thống: ${context}]`
+    // Build full prompt (task + optional context từ ADMINISTRATOR + user context)
+    const contextParts: string[] = [];
+    if (context) contextParts.push(`Ngữ cảnh bổ sung: ${context}`);
+    if (userContextStr) contextParts.push(userContextStr);
+
+    const fullPrompt = contextParts.length > 0
+      ? `${task}\n\n[${contextParts.join(' | ')}]`
       : task;
 
     for await (const event of agent.streamRun(fullPrompt, [])) {

@@ -6,6 +6,8 @@
 export {
   weatherTool,
   scrapeOutageTool,
-  danhMucHocPhanTool,
-  thoiKhoaBieuTool,
 } from '../main';
+
+export {
+  getCurrentTimeTool,
+} from '../task-management.tools';
