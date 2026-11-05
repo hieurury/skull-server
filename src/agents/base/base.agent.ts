@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { createAgent } from 'langchain';
+import type { RunnableConfig } from '@langchain/core/runnables';
 import { AgentSnapshot, ChatMessage } from '../../types/types';
 
 /**
@@ -68,7 +69,9 @@ export abstract class BaseAgent {
       role: this.role,
       description: this.description,
       personality: this.personality,
-      tools: this.getTools().map((t: any) => t.name ?? 'unknown').filter(n => n !== 'unknown'),
+      tools: this.getTools()
+        .map((t: any) => t.name ?? 'unknown')
+        .filter((n) => n !== 'unknown'),
       relationships: this.relationships || undefined,
     };
   }
@@ -81,6 +84,7 @@ export abstract class BaseAgent {
   async run(
     prompt: string,
     history: ChatMessage[] = [],
+    config?: RunnableConfig,
   ) {
     const agentInstance = createAgent({
       model: this.model,
@@ -88,12 +92,15 @@ export abstract class BaseAgent {
       systemPrompt: this.systemPrompt,
     });
 
-    const result = await agentInstance.invoke({
-      messages: [
-        ...history.map((m) => ({ role: m.role, content: m.content })),
-        { role: 'user', content: prompt },
-      ],
-    });
+    const result = await agentInstance.invoke(
+      {
+        messages: [
+          ...history.map((m) => ({ role: m.role, content: m.content })),
+          { role: 'user', content: prompt },
+        ],
+      },
+      config,
+    );
 
     return result;
   }
@@ -124,7 +131,9 @@ export abstract class BaseAgent {
       ],
     };
 
-    for await (const event of (agentInstance as any).streamEvents(input, { version: 'v2' })) {
+    for await (const event of (agentInstance as any).streamEvents(input, {
+      version: 'v2',
+    })) {
       yield event;
     }
   }

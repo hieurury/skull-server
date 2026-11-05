@@ -1,10 +1,10 @@
 import 'dotenv/config';
 import { createAgent } from 'langchain';
 import { ChatMessage } from '../../types/types';
-import { administratorSystemPrompt } from './system-prompt';
+import { administratorSystemPrompt, MAX_HOPS } from './system-prompt';
 import { adminListAgentsTool } from '../../tools/administrator/list-agents.tool';
 import { adminGetAgentInfoTool } from '../../tools/administrator/get-agent-info.tool';
-import { callAgentTool } from '../../tools/administrator/call-agent.tool';
+import { createCallAgentTool } from '../../tools/administrator/call-agent.tool';
 import { adminSendSystemWarningTool } from '../../tools/administrator/send-system-warning.tool';
 
 /**
@@ -25,22 +25,27 @@ export class AdministratorAgent {
   readonly name = 'administrator';
   readonly model = 'google-genai:gemini-3.5-flash-lite';
 
-  getTools() {
-    return [adminListAgentsTool, adminGetAgentInfoTool, callAgentTool, adminSendSystemWarningTool];
+  getTools(userContext?: string) {
+    return [
+      adminListAgentsTool,
+      adminGetAgentInfoTool,
+      createCallAgentTool({ maxHops: MAX_HOPS, userContext }),
+      adminSendSystemWarningTool,
+    ];
   }
 
   /**
    * Stream ADMINISTRATOR chạy và yield raw LangChain events.
-   * Service layer sẽ intercept on_tool_start của call_agent
-   * để forward stream từ sub-agent trực tiếp về client.
+   * Nested agent events are forwarded through the same callback tree.
    */
   async *streamRun(
     prompt: string,
     history: ChatMessage[] = [],
+    options: { signal?: AbortSignal; userContext?: string } = {},
   ): AsyncGenerator<any> {
     const agentInstance = createAgent({
       model: this.model,
-      tools: this.getTools(),
+      tools: this.getTools(options.userContext),
       systemPrompt: administratorSystemPrompt,
     });
 
@@ -51,7 +56,11 @@ export class AdministratorAgent {
       ],
     };
 
-    for await (const event of (agentInstance as any).streamEvents(input, { version: 'v2' })) {
+    for await (const event of (agentInstance as any).streamEvents(input, {
+      version: 'v2',
+      signal: options.signal,
+      recursionLimit: 32,
+    })) {
       yield event;
     }
   }
