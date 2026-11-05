@@ -34,10 +34,14 @@ export function createCallAgentTool(options: {
         : task;
       // Propagate callbacks and signal so the parent's event stream observes this
       // exact invocation. The service must never launch a second agent for display.
-      const result = await agent.run(fullPrompt, [], {
-        ...config,
-        metadata: { ...config.metadata, skull_agent: agentName },
-      });
+      const result = await agent.run(
+        fullPrompt,
+        config.configurable?.conversationHistory ?? [],
+        {
+          ...config,
+          metadata: { ...config.metadata, skull_agent: agentName },
+        },
+      );
 
       // Lấy text response cuối cùng
       const lastMsg = result.messages[result.messages.length - 1];

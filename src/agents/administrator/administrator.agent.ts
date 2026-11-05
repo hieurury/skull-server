@@ -1,3 +1,4 @@
+import { geminiModel } from '../base/gemini-model';
 import 'dotenv/config';
 import { createAgent } from 'langchain';
 import type { Principal } from '../../auth/execution-context';
@@ -49,7 +50,7 @@ export class AdministratorAgent {
     } = {},
   ): AsyncGenerator<any> {
     const agentInstance = createAgent({
-      model: this.model,
+      model: geminiModel(this.model, true),
       tools: this.getTools(options.userContext),
       systemPrompt: administratorSystemPrompt,
     });
@@ -64,7 +65,10 @@ export class AdministratorAgent {
     for await (const event of (agentInstance as any).streamEvents(input, {
       version: 'v2',
       signal: options.signal,
-      configurable: { principal: options.principal },
+      configurable: {
+        principal: options.principal,
+        conversationHistory: history,
+      },
       recursionLimit: 32,
     })) {
       yield event;

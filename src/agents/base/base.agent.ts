@@ -1,3 +1,4 @@
+import { geminiModel } from './gemini-model';
 import 'dotenv/config';
 import { createAgent } from 'langchain';
 import type { RunnableConfig } from '@langchain/core/runnables';
@@ -87,7 +88,7 @@ export abstract class BaseAgent {
     config?: RunnableConfig,
   ) {
     const agentInstance = createAgent({
-      model: this.model,
+      model: geminiModel(this.model),
       tools: this.getTools(),
       systemPrompt: this.systemPrompt,
     });
@@ -119,7 +120,7 @@ export abstract class BaseAgent {
     history: ChatMessage[] = [],
   ): AsyncGenerator<any> {
     const agentInstance = createAgent({
-      model: this.model,
+      model: geminiModel(this.model),
       tools: this.getTools(),
       systemPrompt: this.systemPrompt,
     });
