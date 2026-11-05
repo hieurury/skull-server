@@ -1,3 +1,4 @@
+import { TelegramModule } from './telegram/telegram.module';
 import { WorkspacesModule } from './workspaces/workspaces.module';
 import { GoogleModule } from './integrations/google/google.module';
 import { Module } from '@nestjs/common';
@@ -25,6 +26,7 @@ import { TasksModule } from './tasks/tasks.module';
     TasksModule,
     WorkspacesModule,
     GoogleModule,
+    TelegramModule,
   ],
   controllers: [AppController],
   providers: [AppService],

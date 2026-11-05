@@ -340,3 +340,15 @@ it('propagates trusted authorization through the production administrator and ch
   expect(action.mock.calls[0][1].userId).toBe('trusted-user');
   expect(action.mock.calls[0][1].permission_level).toBe(1);
 });
+
+it('passes server-owned conversation history to delegated specialists', async () => {
+  const child = new TestAgent(new ScriptedModel([reply('Follow-up')]));
+  const run = jest.spyOn(child, 'run');
+  jest.spyOn(agentRegistry, 'get').mockReturnValue(child);
+  const history = [{ role: 'user', content: 'Remember my last task' }];
+  await createCallAgentTool({ maxHops: 1 }).invoke(
+    { agentName: 'handy', task: 'Continue' },
+    { configurable: { conversationHistory: history } },
+  );
+  expect(run.mock.calls[0][1]).toEqual(history);
+});
