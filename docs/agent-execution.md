@@ -28,10 +28,8 @@ parent/child usage, parallel attribution, emotions, independent delegation
 budgets, unknown agents, failures, timeout and disconnect cleanup.
 No Gemini requests or live database writes are needed for these tests.
 
-## Next phase
+## Authorization
 
-Identity is still included in prompt context for compatibility. This is not a
-security boundary. Replace model-supplied caller identity and permissions with
-trusted execution context, enforce service authorization, and fix cross-user
-ownership checks before opening access to more users. No Telegram or Google
-Workspace integration is included in this change.
+Phase 2 adds server-owned principal propagation and authorization. See
+[authorization.md](authorization.md). Telegram and Google Workspace integrations
+remain subsequent phases.

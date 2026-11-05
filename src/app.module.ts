@@ -1,3 +1,5 @@
+import { WorkspacesModule } from './workspaces/workspaces.module';
+import { GoogleModule } from './integrations/google/google.module';
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -21,6 +23,8 @@ import { TasksModule } from './tasks/tasks.module';
     UsersModule,
     AuthModule,
     TasksModule,
+    WorkspacesModule,
+    GoogleModule,
   ],
   controllers: [AppController],
   providers: [AppService],

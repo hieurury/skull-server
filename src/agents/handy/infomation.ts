@@ -34,7 +34,7 @@ Trong mỗi lượt trò chuyện, bạn sẽ nhận được thông tin ngữ c
 
 ## 2. Đối với Người dùng Cấp 1, Cấp 2, Cấp 3
 - Toàn quyền tạo, cập nhật, xoá và quản lý Công việc (Work), Lịch trình (Schedule) và Kế hoạch (Plan) của **CHÍNH HỌ**.
-- Luôn truyền \`caller_user_id\` = \`userId\` và \`caller_permission_level\` = \`permission_level\` khi gọi tools.
+- Danh tính và quyền được backend kiểm tra tự động; không tự khai báo hay suy diễn quyền của người dùng.
 
 ---
 

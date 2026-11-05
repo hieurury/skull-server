@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { tool } from 'langchain/tools';
+import { authorizedTool } from './authorized-tool';
 import { TasksService } from '../tasks/tasks.service';
 import { PlansService } from '../tasks/plans.service';
 
@@ -23,14 +24,17 @@ function getPlansService(): PlansService {
 /**
  * 1. Tool lấy danh sách công việc & lịch trình của người dùng
  */
-export const listTasksTool = tool(
-  async (input) => {
-    if (!input.caller_user_id) {
-      return JSON.stringify({ success: false, error: 'Không xác định được danh tính người dùng.' });
+export const listTasksTool = authorizedTool(
+  async (input, actor) => {
+    if (!actor.userId) {
+      return JSON.stringify({
+        success: false,
+        error: 'Không xác định được danh tính người dùng.',
+      });
     }
 
     try {
-      const tasks = await getTasksService().findAll(input.caller_user_id, {
+      const tasks = await getTasksService().findAll(actor, {
         type: input.type,
         status: input.status,
         date: input.date,
@@ -65,12 +69,23 @@ export const listTasksTool = tool(
     name: 'list_tasks',
     description: `Lấy danh sách công việc (work) hoặc lịch trình (schedule) của người dùng hiện tại. Hỗ trợ lọc theo loại (type), trạng thái (status), ngày thực hiện (date YYYY-MM-DD), kế hoạch (plan_id), hoặc từ khoá tìm kiếm (search).`,
     schema: z.object({
-      caller_user_id: z.string().describe('User ID của người gọi (bắt buộc từ hệ thống)'),
-      type: z.enum(['work', 'schedule']).optional().describe('Lọc theo loại: work (công việc) hoặc schedule (lịch trình)'),
-      status: z.enum(['pending', 'in_progress', 'completed', 'skipped']).optional().describe('Lọc theo trạng thái'),
-      date: z.string().optional().describe('Lọc theo ngày thực hiện (định dạng YYYY-MM-DD)'),
+      type: z
+        .enum(['work', 'schedule'])
+        .optional()
+        .describe('Lọc theo loại: work (công việc) hoặc schedule (lịch trình)'),
+      status: z
+        .enum(['pending', 'in_progress', 'completed', 'skipped'])
+        .optional()
+        .describe('Lọc theo trạng thái'),
+      date: z
+        .string()
+        .optional()
+        .describe('Lọc theo ngày thực hiện (định dạng YYYY-MM-DD)'),
       plan_id: z.string().optional().describe('Lọc theo ID của Kế hoạch'),
-      search: z.string().optional().describe('Từ khoá tìm kiếm theo tên hoặc mô tả'),
+      search: z
+        .string()
+        .optional()
+        .describe('Từ khoá tìm kiếm theo tên hoặc mô tả'),
     }),
   },
 );
@@ -78,22 +93,29 @@ export const listTasksTool = tool(
 /**
  * 2. Tool tạo mới một công việc hoặc lịch trình
  */
-export const createTaskTool = tool(
-  async (input) => {
-    if (!input.caller_user_id) {
-      return JSON.stringify({ success: false, error: 'Không xác định được danh tính người dùng.' });
+export const createTaskTool = authorizedTool(
+  async (input, actor) => {
+    if (!actor.userId) {
+      return JSON.stringify({
+        success: false,
+        error: 'Không xác định được danh tính người dùng.',
+      });
     }
 
-    const callerLevel = input.caller_permission_level !== undefined ? Number(input.caller_permission_level) : undefined;
+    const callerLevel =
+      actor.permission_level !== undefined
+        ? Number(actor.permission_level)
+        : undefined;
     if (callerLevel === 0) {
       return JSON.stringify({
         success: false,
-        error: 'TỪ CHỐI TRUY CẬP: Tài khoản Cấp 0 không có quyền tạo công việc/lịch trình trong hệ thống. Bạn cần được nâng cấp quyền hạn tối thiểu lên Cấp 1.',
+        error:
+          'TỪ CHỐI TRUY CẬP: Tài khoản Cấp 0 không có quyền tạo công việc/lịch trình trong hệ thống. Bạn cần được nâng cấp quyền hạn tối thiểu lên Cấp 1.',
       });
     }
 
     try {
-      const task = await getTasksService().createTask(input.caller_user_id, {
+      const task = await getTasksService().createTask(actor, {
         title: input.title,
         description: input.description,
         type: input.type || 'work',
@@ -128,29 +150,68 @@ export const createTaskTool = tool(
   },
   {
     name: 'create_task',
+    minimumLevel: 1,
     description: `Tạo mới một công việc (work) hoặc lịch trình (schedule) cho người dùng. Có thể kèm giờ giấc, ngày tháng, mức độ ưu tiên, địa điểm toạ độ bản đồ, nhắc nhở. Yêu cầu permission_level >= 1.`,
     schema: z.object({
-      caller_user_id: z.string().describe('User ID của người gọi'),
-      caller_permission_level: z.number().optional().describe('Cấp độ quyền hạn của người gọi (0, 1, 2, 3)'),
-      title: z.string().describe('Tên công việc hoặc lịch trình (ngắn gọn, rõ ràng)'),
-      description: z.string().optional().describe('Mô tả chi tiết nội dung công việc'),
-      type: z.enum(['work', 'schedule']).optional().describe('Loại: work (công việc cần làm) hoặc schedule (lịch trình/sự kiện hẹn giờ)'),
-      status: z.enum(['pending', 'in_progress', 'completed', 'skipped']).optional().describe('Trạng thái khởi tạo (mặc định: pending)'),
-      priority: z.enum(['low', 'medium', 'high', 'urgent']).optional().describe('Mức độ ưu tiên'),
-      scheduled_date: z.string().optional().describe('Ngày thực hiện (YYYY-MM-DD)'),
-      start_time: z.string().optional().describe('Giờ bắt đầu (ví dụ: "09:00", "14:30")'),
-      end_time: z.string().optional().describe('Giờ kết thúc (ví dụ: "10:30", "17:00")'),
+      title: z
+        .string()
+        .describe('Tên công việc hoặc lịch trình (ngắn gọn, rõ ràng)'),
+      description: z
+        .string()
+        .optional()
+        .describe('Mô tả chi tiết nội dung công việc'),
+      type: z
+        .enum(['work', 'schedule'])
+        .optional()
+        .describe(
+          'Loại: work (công việc cần làm) hoặc schedule (lịch trình/sự kiện hẹn giờ)',
+        ),
+      status: z
+        .enum(['pending', 'in_progress', 'completed', 'skipped'])
+        .optional()
+        .describe('Trạng thái khởi tạo (mặc định: pending)'),
+      priority: z
+        .enum(['low', 'medium', 'high', 'urgent'])
+        .optional()
+        .describe('Mức độ ưu tiên'),
+      scheduled_date: z
+        .string()
+        .optional()
+        .describe('Ngày thực hiện (YYYY-MM-DD)'),
+      start_time: z
+        .string()
+        .optional()
+        .describe('Giờ bắt đầu (ví dụ: "09:00", "14:30")'),
+      end_time: z
+        .string()
+        .optional()
+        .describe('Giờ kết thúc (ví dụ: "10:30", "17:00")'),
       location: z
         .object({
-          name: z.string().optional().describe('Tên địa điểm (ví dụ: Landmark 81, Quán cafe ABC)'),
+          name: z
+            .string()
+            .optional()
+            .describe('Tên địa điểm (ví dụ: Landmark 81, Quán cafe ABC)'),
           address: z.string().optional().describe('Địa chỉ chi tiết'),
-          latitude: z.number().optional().describe('Vĩ độ (Latitude) cho bản đồ'),
-          longitude: z.number().optional().describe('Kinh độ (Longitude) cho bản đồ'),
+          latitude: z
+            .number()
+            .optional()
+            .describe('Vĩ độ (Latitude) cho bản đồ'),
+          longitude: z
+            .number()
+            .optional()
+            .describe('Kinh độ (Longitude) cho bản đồ'),
         })
         .optional()
         .describe('Thông tin địa điểm và toạ độ bản đồ'),
-      plan_id: z.string().optional().describe('ID kế hoạch cần gắn vào (nếu có)'),
-      reminders: z.array(z.number()).optional().describe('Số phút nhắc nhở trước, ví dụ: [15, 60]'),
+      plan_id: z
+        .string()
+        .optional()
+        .describe('ID kế hoạch cần gắn vào (nếu có)'),
+      reminders: z
+        .array(z.number())
+        .optional()
+        .describe('Số phút nhắc nhở trước, ví dụ: [15, 60]'),
     }),
   },
 );
@@ -158,34 +219,48 @@ export const createTaskTool = tool(
 /**
  * 3. Tool cập nhật công việc hoặc lịch trình
  */
-export const updateTaskTool = tool(
-  async (input) => {
-    if (!input.caller_user_id) {
-      return JSON.stringify({ success: false, error: 'Không xác định được danh tính người dùng.' });
+export const updateTaskTool = authorizedTool(
+  async (input, actor) => {
+    if (!actor.userId) {
+      return JSON.stringify({
+        success: false,
+        error: 'Không xác định được danh tính người dùng.',
+      });
     }
 
-    const callerLevel = input.caller_permission_level !== undefined ? Number(input.caller_permission_level) : undefined;
+    const callerLevel =
+      actor.permission_level !== undefined
+        ? Number(actor.permission_level)
+        : undefined;
     if (callerLevel === 0) {
       return JSON.stringify({
         success: false,
-        error: 'TỪ CHỐI TRUY CẬP: Tài khoản Cấp 0 không có quyền chỉnh sửa công việc/lịch trình trong hệ thống.',
+        error:
+          'TỪ CHỐI TRUY CẬP: Tài khoản Cấp 0 không có quyền chỉnh sửa công việc/lịch trình trong hệ thống.',
       });
     }
 
     try {
       const updateData: any = {};
       if (input.title !== undefined) updateData.title = input.title;
-      if (input.description !== undefined) updateData.description = input.description;
+      if (input.description !== undefined)
+        updateData.description = input.description;
       if (input.type !== undefined) updateData.type = input.type;
       if (input.status !== undefined) updateData.status = input.status;
       if (input.priority !== undefined) updateData.priority = input.priority;
-      if (input.scheduled_date !== undefined) updateData.scheduledDate = input.scheduled_date;
-      if (input.start_time !== undefined) updateData.startTime = input.start_time;
+      if (input.scheduled_date !== undefined)
+        updateData.scheduledDate = input.scheduled_date;
+      if (input.start_time !== undefined)
+        updateData.startTime = input.start_time;
       if (input.end_time !== undefined) updateData.endTime = input.end_time;
       if (input.location !== undefined) updateData.location = input.location;
       if (input.plan_id !== undefined) updateData.planId = input.plan_id;
 
-      const updated = await getTasksService().update(input.caller_user_id, input.task_id, updateData);
+      const updated = await getTasksService().update(
+        actor,
+        input.task_id,
+        updateData,
+      );
 
       return JSON.stringify({
         success: true,
@@ -205,17 +280,28 @@ export const updateTaskTool = tool(
   },
   {
     name: 'update_task',
+    minimumLevel: 1,
     description: `Cập nhật thông tin công việc hoặc lịch trình (đổi trạng thái sang completed/in_progress/skipped, đổi giờ, dời ngày, đổi tên, sửa địa điểm). Yêu cầu permission_level >= 1.`,
     schema: z.object({
-      caller_user_id: z.string().describe('User ID của người gọi'),
-      caller_permission_level: z.number().optional().describe('Cấp độ quyền hạn của người gọi (0, 1, 2, 3)'),
       task_id: z.string().describe('ID của công việc/lịch trình cần cập nhật'),
       title: z.string().optional().describe('Tên mới'),
       description: z.string().optional().describe('Mô tả mới'),
-      type: z.enum(['work', 'schedule']).optional().describe('Loại công việc/lịch trình'),
-      status: z.enum(['pending', 'in_progress', 'completed', 'skipped']).optional().describe('Trạng thái mới'),
-      priority: z.enum(['low', 'medium', 'high', 'urgent']).optional().describe('Độ ưu tiên mới'),
-      scheduled_date: z.string().optional().describe('Ngày thực hiện mới (YYYY-MM-DD)'),
+      type: z
+        .enum(['work', 'schedule'])
+        .optional()
+        .describe('Loại công việc/lịch trình'),
+      status: z
+        .enum(['pending', 'in_progress', 'completed', 'skipped'])
+        .optional()
+        .describe('Trạng thái mới'),
+      priority: z
+        .enum(['low', 'medium', 'high', 'urgent'])
+        .optional()
+        .describe('Độ ưu tiên mới'),
+      scheduled_date: z
+        .string()
+        .optional()
+        .describe('Ngày thực hiện mới (YYYY-MM-DD)'),
       start_time: z.string().optional().describe('Giờ bắt đầu mới'),
       end_time: z.string().optional().describe('Giờ kết thúc mới'),
       location: z
@@ -227,7 +313,10 @@ export const updateTaskTool = tool(
         })
         .optional()
         .describe('Địa điểm mới'),
-      plan_id: z.string().optional().describe('ID kế hoạch mới (hoặc null nếu gỡ khỏi kế hoạch)'),
+      plan_id: z
+        .string()
+        .optional()
+        .describe('ID kế hoạch mới (hoặc null nếu gỡ khỏi kế hoạch)'),
     }),
   },
 );
@@ -235,22 +324,29 @@ export const updateTaskTool = tool(
 /**
  * 4. Tool xoá công việc hoặc lịch trình
  */
-export const deleteTaskTool = tool(
-  async (input) => {
-    if (!input.caller_user_id) {
-      return JSON.stringify({ success: false, error: 'Không xác định được danh tính người dùng.' });
+export const deleteTaskTool = authorizedTool(
+  async (input, actor) => {
+    if (!actor.userId) {
+      return JSON.stringify({
+        success: false,
+        error: 'Không xác định được danh tính người dùng.',
+      });
     }
 
-    const callerLevel = input.caller_permission_level !== undefined ? Number(input.caller_permission_level) : undefined;
+    const callerLevel =
+      actor.permission_level !== undefined
+        ? Number(actor.permission_level)
+        : undefined;
     if (callerLevel === 0) {
       return JSON.stringify({
         success: false,
-        error: 'TỪ CHỐI TRUY CẬP: Tài khoản Cấp 0 không có quyền xoá công việc/lịch trình trong hệ thống.',
+        error:
+          'TỪ CHỐI TRUY CẬP: Tài khoản Cấp 0 không có quyền xoá công việc/lịch trình trong hệ thống.',
       });
     }
 
     try {
-      const res = await getTasksService().remove(input.caller_user_id, input.task_id);
+      const res = await getTasksService().remove(actor, input.task_id);
       return JSON.stringify({ success: true, message: res.message });
     } catch (err: any) {
       return JSON.stringify({ success: false, error: err.message });
@@ -258,10 +354,9 @@ export const deleteTaskTool = tool(
   },
   {
     name: 'delete_task',
+    minimumLevel: 1,
     description: `Xoá một công việc hoặc lịch trình của người dùng. Yêu cầu permission_level >= 1.`,
     schema: z.object({
-      caller_user_id: z.string().describe('User ID của người gọi'),
-      caller_permission_level: z.number().optional().describe('Cấp độ quyền hạn của người gọi (0, 1, 2, 3)'),
       task_id: z.string().describe('ID của công việc/lịch trình cần xoá'),
     }),
   },
@@ -270,14 +365,17 @@ export const deleteTaskTool = tool(
 /**
  * 5. Tool xem danh sách Kế hoạch (Plans)
  */
-export const listPlansTool = tool(
-  async (input) => {
-    if (!input.caller_user_id) {
-      return JSON.stringify({ success: false, error: 'Không xác định được danh tính người dùng.' });
+export const listPlansTool = authorizedTool(
+  async (input, actor) => {
+    if (!actor.userId) {
+      return JSON.stringify({
+        success: false,
+        error: 'Không xác định được danh tính người dùng.',
+      });
     }
 
     try {
-      const plans = await getPlansService().findAll(input.caller_user_id, {
+      const plans = await getPlansService().findAll(actor, {
         status: input.status,
         search: input.search,
       });
@@ -303,9 +401,14 @@ export const listPlansTool = tool(
     name: 'list_plans',
     description: `Lấy danh sách các Kế hoạch (Plans) của người dùng kèm thống kê tiến độ (% hoàn thành).`,
     schema: z.object({
-      caller_user_id: z.string().describe('User ID của người gọi'),
-      status: z.enum(['active', 'completed', 'archived']).optional().describe('Lọc theo trạng thái kế hoạch'),
-      search: z.string().optional().describe('Từ khoá tìm kiếm theo tên hoặc mô tả kế hoạch'),
+      status: z
+        .enum(['active', 'completed', 'archived'])
+        .optional()
+        .describe('Lọc theo trạng thái kế hoạch'),
+      search: z
+        .string()
+        .optional()
+        .describe('Từ khoá tìm kiếm theo tên hoặc mô tả kế hoạch'),
     }),
   },
 );
@@ -313,14 +416,17 @@ export const listPlansTool = tool(
 /**
  * 6. Tool xem chi tiết một Kế hoạch (kèm các task bên trong)
  */
-export const getPlanDetailTool = tool(
-  async (input) => {
-    if (!input.caller_user_id) {
-      return JSON.stringify({ success: false, error: 'Không xác định được danh tính người dùng.' });
+export const getPlanDetailTool = authorizedTool(
+  async (input, actor) => {
+    if (!actor.userId) {
+      return JSON.stringify({
+        success: false,
+        error: 'Không xác định được danh tính người dùng.',
+      });
     }
 
     try {
-      const plan = await getPlansService().findOne(input.caller_user_id, input.plan_id);
+      const plan = await getPlansService().findOne(actor, input.plan_id);
       return JSON.stringify({ success: true, plan });
     } catch (err: any) {
       return JSON.stringify({ success: false, error: err.message });
@@ -330,7 +436,6 @@ export const getPlanDetailTool = tool(
     name: 'get_plan_detail',
     description: `Xem chi tiết một Kế hoạch (Plan) kèm theo danh sách toàn bộ công việc và tiến độ từng bước.`,
     schema: z.object({
-      caller_user_id: z.string().describe('User ID của người gọi'),
       plan_id: z.string().describe('ID của Kế hoạch cần xem chi tiết'),
     }),
   },
@@ -339,22 +444,29 @@ export const getPlanDetailTool = tool(
 /**
  * 7. Tool tạo Kế hoạch mới
  */
-export const createPlanTool = tool(
-  async (input) => {
-    if (!input.caller_user_id) {
-      return JSON.stringify({ success: false, error: 'Không xác định được danh tính người dùng.' });
+export const createPlanTool = authorizedTool(
+  async (input, actor) => {
+    if (!actor.userId) {
+      return JSON.stringify({
+        success: false,
+        error: 'Không xác định được danh tính người dùng.',
+      });
     }
 
-    const callerLevel = input.caller_permission_level !== undefined ? Number(input.caller_permission_level) : undefined;
+    const callerLevel =
+      actor.permission_level !== undefined
+        ? Number(actor.permission_level)
+        : undefined;
     if (callerLevel === 0) {
       return JSON.stringify({
         success: false,
-        error: 'TỪ CHỐI TRUY CẬP: Tài khoản Cấp 0 không có quyền tạo Kế hoạch trong hệ thống.',
+        error:
+          'TỪ CHỐI TRUY CẬP: Tài khoản Cấp 0 không có quyền tạo Kế hoạch trong hệ thống.',
       });
     }
 
     try {
-      const plan = await getPlansService().createPlan(input.caller_user_id, {
+      const plan = await getPlansService().createPlan(actor, {
         title: input.title,
         description: input.description,
         status: input.status || 'active',
@@ -374,20 +486,33 @@ export const createPlanTool = tool(
   },
   {
     name: 'create_plan',
+    minimumLevel: 1,
     description: `Tạo một Kế hoạch (Plan) mới để quản lý chuỗi công việc và mục tiêu dài hạn. Yêu cầu permission_level >= 1.`,
     schema: z.object({
-      caller_user_id: z.string().describe('User ID của người gọi'),
-      caller_permission_level: z.number().optional().describe('Cấp độ quyền hạn của người gọi (0, 1, 2, 3)'),
       title: z.string().describe('Tên kế hoạch'),
-      description: z.string().optional().describe('Mô tả mục tiêu của kế hoạch'),
-      status: z.enum(['active', 'completed', 'archived']).optional().describe('Trạng thái kế hoạch'),
+      description: z
+        .string()
+        .optional()
+        .describe('Mô tả mục tiêu của kế hoạch'),
+      status: z
+        .enum(['active', 'completed', 'archived'])
+        .optional()
+        .describe('Trạng thái kế hoạch'),
       start_date: z.string().optional().describe('Ngày bắt đầu (YYYY-MM-DD)'),
-      target_date: z.string().optional().describe('Ngày mục tiêu hoàn thành (YYYY-MM-DD)'),
+      target_date: z
+        .string()
+        .optional()
+        .describe('Ngày mục tiêu hoàn thành (YYYY-MM-DD)'),
       items: z
         .array(
           z.object({
-            taskId: z.string().describe('ID của công việc cần đưa vào kế hoạch'),
-            order: z.number().optional().describe('Thứ tự thực hiện (1, 2, 3...)'),
+            taskId: z
+              .string()
+              .describe('ID của công việc cần đưa vào kế hoạch'),
+            order: z
+              .number()
+              .optional()
+              .describe('Thứ tự thực hiện (1, 2, 3...)'),
             note: z.string().optional().describe('Ghi chú cho bước này'),
           }),
         )
@@ -400,23 +525,30 @@ export const createPlanTool = tool(
 /**
  * 8. Tool thêm công việc vào Kế hoạch
  */
-export const addTaskToPlanTool = tool(
-  async (input) => {
-    if (!input.caller_user_id) {
-      return JSON.stringify({ success: false, error: 'Không xác định được danh tính người dùng.' });
+export const addTaskToPlanTool = authorizedTool(
+  async (input, actor) => {
+    if (!actor.userId) {
+      return JSON.stringify({
+        success: false,
+        error: 'Không xác định được danh tính người dùng.',
+      });
     }
 
-    const callerLevel = input.caller_permission_level !== undefined ? Number(input.caller_permission_level) : undefined;
+    const callerLevel =
+      actor.permission_level !== undefined
+        ? Number(actor.permission_level)
+        : undefined;
     if (callerLevel === 0) {
       return JSON.stringify({
         success: false,
-        error: 'TỪ CHỐI TRUY CẬP: Tài khoản Cấp 0 không có quyền chỉnh sửa Kế hoạch.',
+        error:
+          'TỪ CHỐI TRUY CẬP: Tài khoản Cấp 0 không có quyền chỉnh sửa Kế hoạch.',
       });
     }
 
     try {
       const plan = await getPlansService().addTaskToPlan(
-        input.caller_user_id,
+        actor,
         input.plan_id,
         input.task_id,
         input.note,
@@ -433,13 +565,15 @@ export const addTaskToPlanTool = tool(
   },
   {
     name: 'add_task_to_plan',
+    minimumLevel: 1,
     description: `Thêm một công việc hiện có vào Kế hoạch. Yêu cầu permission_level >= 1.`,
     schema: z.object({
-      caller_user_id: z.string().describe('User ID của người gọi'),
-      caller_permission_level: z.number().optional().describe('Cấp độ quyền hạn của người gọi (0, 1, 2, 3)'),
       plan_id: z.string().describe('ID Kế hoạch'),
       task_id: z.string().describe('ID Công việc cần thêm'),
-      note: z.string().optional().describe('Ghi chú vai trò công việc trong kế hoạch'),
+      note: z
+        .string()
+        .optional()
+        .describe('Ghi chú vai trò công việc trong kế hoạch'),
     }),
   },
 );
@@ -447,13 +581,19 @@ export const addTaskToPlanTool = tool(
 /**
  * 9. Tool xoá Kế hoạch
  */
-export const deletePlanTool = tool(
-  async (input) => {
-    if (!input.caller_user_id) {
-      return JSON.stringify({ success: false, error: 'Không xác định được danh tính người dùng.' });
+export const deletePlanTool = authorizedTool(
+  async (input, actor) => {
+    if (!actor.userId) {
+      return JSON.stringify({
+        success: false,
+        error: 'Không xác định được danh tính người dùng.',
+      });
     }
 
-    const callerLevel = input.caller_permission_level !== undefined ? Number(input.caller_permission_level) : undefined;
+    const callerLevel =
+      actor.permission_level !== undefined
+        ? Number(actor.permission_level)
+        : undefined;
     if (callerLevel === 0) {
       return JSON.stringify({
         success: false,
@@ -463,7 +603,7 @@ export const deletePlanTool = tool(
 
     try {
       const res = await getPlansService().remove(
-        input.caller_user_id,
+        actor,
         input.plan_id,
         input.delete_tasks === true,
       );
@@ -474,12 +614,16 @@ export const deletePlanTool = tool(
   },
   {
     name: 'delete_plan',
+    minimumLevel: 1,
     description: `Xoá một Kế hoạch (Plan). Có thể chọn xoá luôn các công việc thuộc kế hoạch hoặc giữ lại chúng dưới dạng công việc độc lập. Yêu cầu permission_level >= 1.`,
     schema: z.object({
-      caller_user_id: z.string().describe('User ID của người gọi'),
-      caller_permission_level: z.number().optional().describe('Cấp độ quyền hạn của người gọi (0, 1, 2, 3)'),
       plan_id: z.string().describe('ID Kế hoạch cần xoá'),
-      delete_tasks: z.boolean().optional().describe('true để xoá luôn các task con, false (mặc định) để giữ lại task'),
+      delete_tasks: z
+        .boolean()
+        .optional()
+        .describe(
+          'true để xoá luôn các task con, false (mặc định) để giữ lại task',
+        ),
     }),
   },
 );
@@ -487,22 +631,29 @@ export const deletePlanTool = tool(
 /**
  * 10. Tool tạo Kế hoạch cùng toàn bộ danh sách Task con cùng lúc
  */
-export const createPlanWithTasksTool = tool(
-  async (input) => {
-    if (!input.caller_user_id) {
-      return JSON.stringify({ success: false, error: 'Không xác định được danh tính người dùng.' });
+export const createPlanWithTasksTool = authorizedTool(
+  async (input, actor) => {
+    if (!actor.userId) {
+      return JSON.stringify({
+        success: false,
+        error: 'Không xác định được danh tính người dùng.',
+      });
     }
 
-    const callerLevel = input.caller_permission_level !== undefined ? Number(input.caller_permission_level) : undefined;
+    const callerLevel =
+      actor.permission_level !== undefined
+        ? Number(actor.permission_level)
+        : undefined;
     if (callerLevel === 0) {
       return JSON.stringify({
         success: false,
-        error: 'TỪ CHỐI TRUY CẬP: Tài khoản Cấp 0 không có quyền tạo Kế hoạch hay Công việc trong hệ thống.',
+        error:
+          'TỪ CHỐI TRUY CẬP: Tài khoản Cấp 0 không có quyền tạo Kế hoạch hay Công việc trong hệ thống.',
       });
     }
 
     try {
-      const result = await getPlansService().createPlanWithTasks(input.caller_user_id, {
+      const result = await getPlansService().createPlanWithTasks(actor, {
         title: input.title,
         description: input.description,
         startDate: input.start_date,
@@ -516,7 +667,11 @@ export const createPlanWithTasksTool = tool(
         message: `Đã tạo kế hoạch "${result.plan.title}" cùng ${result.tasks.length} công việc/mục con thành công.`,
         planId: result.plan._id,
         tasksCount: result.tasks.length,
-        tasks: result.tasks.map((t) => ({ id: t._id, title: t.title, status: t.status })),
+        tasks: result.tasks.map((t) => ({
+          id: t._id,
+          title: t.title,
+          status: t.status,
+        })),
       });
     } catch (err: any) {
       return JSON.stringify({ success: false, error: err.message });
@@ -524,25 +679,61 @@ export const createPlanWithTasksTool = tool(
   },
   {
     name: 'create_plan_with_tasks',
+    minimumLevel: 1,
     description: `Tạo một Kế hoạch (Plan) kèm theo danh sách nhiều Công việc (Tasks) hoặc Lịch trình con cùng một lúc. Yêu cầu permission_level >= 1.`,
     schema: z.object({
-      caller_user_id: z.string().describe('User ID của người gọi'),
-      caller_permission_level: z.number().optional().describe('Cấp độ quyền hạn của người gọi (0, 1, 2, 3)'),
-      title: z.string().describe('Tên kế hoạch tổng thể (ví dụ: "Kế hoạch Mua sắm nhu yếu phẩm", "Lịch trình công tác Hà Nội")'),
-      description: z.string().optional().describe('Mô tả mục tiêu tổng quan của kế hoạch'),
+      title: z
+        .string()
+        .describe(
+          'Tên kế hoạch tổng thể (ví dụ: "Kế hoạch Mua sắm nhu yếu phẩm", "Lịch trình công tác Hà Nội")',
+        ),
+      description: z
+        .string()
+        .optional()
+        .describe('Mô tả mục tiêu tổng quan của kế hoạch'),
       start_date: z.string().optional().describe('Ngày bắt đầu (YYYY-MM-DD)'),
-      target_date: z.string().optional().describe('Ngày mục tiêu hoàn thành (YYYY-MM-DD)'),
-      status: z.enum(['active', 'completed', 'archived']).optional().describe('Trạng thái kế hoạch (mặc định: active)'),
+      target_date: z
+        .string()
+        .optional()
+        .describe('Ngày mục tiêu hoàn thành (YYYY-MM-DD)'),
+      status: z
+        .enum(['active', 'completed', 'archived'])
+        .optional()
+        .describe('Trạng thái kế hoạch (mặc định: active)'),
       tasks: z
         .array(
           z.object({
-            title: z.string().describe('Tên công việc hoặc mục cần làm (ví dụ: "Mua khăn giấy", "Mua gạo 5kg", "Họp triển khai dự án")'),
-            description: z.string().optional().describe('Chi tiết nội dung cho mục này'),
-            type: z.enum(['work', 'schedule']).optional().describe('Loại: work (việc cần làm) hoặc schedule (lịch trình có giờ)'),
-            scheduled_date: z.string().optional().describe('Ngày thực hiện (YYYY-MM-DD)'),
-            start_time: z.string().optional().describe('Giờ bắt đầu (nếu có, ví dụ: "09:00")'),
-            end_time: z.string().optional().describe('Giờ kết thúc (nếu có, ví dụ: "10:30")'),
-            priority: z.enum(['low', 'medium', 'high', 'urgent']).optional().describe('Độ ưu tiên'),
+            title: z
+              .string()
+              .describe(
+                'Tên công việc hoặc mục cần làm (ví dụ: "Mua khăn giấy", "Mua gạo 5kg", "Họp triển khai dự án")',
+              ),
+            description: z
+              .string()
+              .optional()
+              .describe('Chi tiết nội dung cho mục này'),
+            type: z
+              .enum(['work', 'schedule'])
+              .optional()
+              .describe(
+                'Loại: work (việc cần làm) hoặc schedule (lịch trình có giờ)',
+              ),
+            scheduled_date: z
+              .string()
+              .optional()
+              .describe('Ngày thực hiện (YYYY-MM-DD)'),
+            start_time: z
+              .string()
+              .optional()
+              .describe('Giờ bắt đầu (nếu có, ví dụ: "09:00")'),
+            end_time: z
+              .string()
+              .optional()
+              .describe('Giờ kết thúc (nếu có, ví dụ: "10:30")'),
+            priority: z
+              .enum(['low', 'medium', 'high', 'urgent'])
+              .optional()
+              .describe('Độ ưu tiên'),
             location: z
               .object({
                 name: z.string().optional(),
@@ -552,10 +743,15 @@ export const createPlanWithTasksTool = tool(
               })
               .optional()
               .describe('Địa điểm (nếu có)'),
-            note: z.string().optional().describe('Ghi chú vai trò trong kế hoạch'),
+            note: z
+              .string()
+              .optional()
+              .describe('Ghi chú vai trò trong kế hoạch'),
           }),
         )
-        .describe('Danh sách toàn bộ các công việc/mục con cần tạo trong kế hoạch này'),
+        .describe(
+          'Danh sách toàn bộ các công việc/mục con cần tạo trong kế hoạch này',
+        ),
     }),
   },
 );
