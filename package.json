@@ -33,6 +33,7 @@
     "bcryptjs": "^3.0.3",
     "cheerio": "^1.2.0",
     "dotenv": "^17.4.2",
+    "google-auth-library": "^10.9.1",
     "langchain": "^1.5.4",
     "mongoose": "^9.8.1",
     "playwright": "^1.62.0",

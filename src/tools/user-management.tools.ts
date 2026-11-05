@@ -1,5 +1,6 @@
 import * as z from 'zod';
 import { tool } from 'langchain/tools';
+import { authorizedTool } from './authorized-tool';
 import { UsersService } from '../users/users.service';
 
 /**
@@ -41,7 +42,7 @@ export const checkWorkingHoursTool = tool(
       currentTime: formattedTime,
       isWorkingHours,
       isOvertime,
-      workingHoursRange: "07:00 - 17:00",
+      workingHoursRange: '07:00 - 17:00',
       message,
     });
   },
@@ -50,15 +51,15 @@ export const checkWorkingHoursTool = tool(
     description: `Kiểm tra thời gian hiện tại của hệ thống và xác định xem The Keeper có đang phải làm việc ngoài giờ (tăng ca / OT) hay không.
 Giờ làm việc chuẩn: 07:00 đến 17:00. Sau 17:00 hoặc trước 07:00 là thời gian tăng ca.`,
     schema: z.object({}),
-  }
+  },
 );
 
 /**
  * 2. Tool lấy danh sách toàn bộ người dùng (Chỉ Cấp 3 mới được phép)
  */
-export const listAllUsersTool = tool(
-  async (input) => {
-    const callerLevel = input.caller_permission_level ?? 0;
+export const listAllUsersTool = authorizedTool(
+  async (input, actor) => {
+    const callerLevel = actor.permission_level ?? 0;
     if (callerLevel < 3) {
       return JSON.stringify({
         success: false,
@@ -79,27 +80,29 @@ export const listAllUsersTool = tool(
   },
   {
     name: 'list_all_users',
-    description: `Lấy danh sách tất cả tài khoản và người dùng trong hệ thống (username, permission_level, status, quota). BẮT BUỘC caller_permission_level = 3.`,
-    schema: z.object({
-      caller_permission_level: z.number().describe('Cấp độ quyền hạn của người gọi (0, 1, 2, hoặc 3)'),
-    }),
-  }
+    minimumLevel: 3,
+    description: `Lấy danh sách tất cả tài khoản và người dùng trong hệ thống (username, permission_level, status, quota). Chỉ dành cho quản trị viên.`,
+    schema: z.object({}),
+  },
 );
 
 /**
  * 3. Tool xem thông tin chi tiết một người dùng cụ thể
  */
-export const getUserInfoTool = tool(
-  async (input) => {
-    const callerLevel = input.caller_permission_level ?? 0;
+export const getUserInfoTool = authorizedTool(
+  async (input, actor) => {
+    const callerLevel = actor.permission_level ?? 0;
     const query = input.query?.trim();
 
     // Nếu không truyền query hoặc query chính là bản thân
     if (!query) {
-      if (!input.caller_account_id) {
-        return JSON.stringify({ success: false, error: 'Không xác định được danh tính người gọi.' });
+      if (!actor.accountId) {
+        return JSON.stringify({
+          success: false,
+          error: 'Không xác định được danh tính người gọi.',
+        });
       }
-      const self = await getService().getUserAndCheckReset(input.caller_account_id);
+      const self = await getService().getUserAndCheckReset(actor.accountId);
       return JSON.stringify({ success: true, is_self: true, data: self });
     }
 
@@ -114,7 +117,10 @@ export const getUserInfoTool = tool(
     try {
       const detail = await getService().getUserByIdOrUsername(query);
       if (!detail) {
-        return JSON.stringify({ success: false, error: `Không tìm thấy người dùng nào khớp với "${query}".` });
+        return JSON.stringify({
+          success: false,
+          error: `Không tìm thấy người dùng nào khớp với "${query}".`,
+        });
       }
       return JSON.stringify({ success: true, data: detail });
     } catch (err: any) {
@@ -126,19 +132,22 @@ export const getUserInfoTool = tool(
     description: `Tra cứu thông tin chi tiết người dùng theo ID hoặc Username.
 Người dùng cấp 0, 1, 2 chỉ xem được thông tin của chính mình. Quản trị viên cấp 3 xem được bất kỳ ai.`,
     schema: z.object({
-      query: z.string().optional().describe('Username, Account ID, hoặc User ID cần tra cứu. Để trống nếu muốn xem chính mình.'),
-      caller_permission_level: z.number().describe('Cấp độ quyền hạn của người gọi (0, 1, 2, hoặc 3)'),
-      caller_account_id: z.string().optional().describe('Account ID của người gọi'),
+      query: z
+        .string()
+        .optional()
+        .describe(
+          'Username, Account ID, hoặc User ID cần tra cứu. Để trống nếu muốn xem chính mình.',
+        ),
     }),
-  }
+  },
 );
 
 /**
  * 4. Tool tạo người dùng mới (Chỉ Cấp 3)
  */
-export const createUserTool = tool(
-  async (input) => {
-    const callerLevel = input.caller_permission_level ?? 0;
+export const createUserTool = authorizedTool(
+  async (input, actor) => {
+    const callerLevel = actor.permission_level ?? 0;
     if (callerLevel < 3) {
       return JSON.stringify({
         success: false,
@@ -170,27 +179,36 @@ export const createUserTool = tool(
   },
   {
     name: 'create_user',
-    description: `Tạo một tài khoản người dùng mới vào hệ thống. BẮT BUỘC caller_permission_level = 3.`,
+    minimumLevel: 3,
+    description: `Tạo một tài khoản người dùng mới vào hệ thống. Chỉ dành cho quản trị viên.`,
     schema: z.object({
-      caller_permission_level: z.number().describe('Cấp độ quyền hạn của người gọi (0, 1, 2, hoặc 3)'),
       username: z.string().describe('Tên đăng nhập mới'),
       password: z.string().describe('Mật khẩu'),
       name: z.string().describe('Tên hiển thị'),
       gender: z.string().optional().describe('Giới tính (male, female, other)'),
       description: z.string().optional().describe('Mô tả người dùng'),
-      permission_level: z.number().optional().describe('Cấp độ quyền hạn (0: User thường, 1, 2: VIP, 3: Admin)'),
-      custom_tokens: z.number().optional().describe('Hạn mức tokens tuỳ chỉnh mỗi ngày'),
-      custom_requests: z.number().optional().describe('Hạn mức requests tuỳ chỉnh mỗi ngày'),
+      permission_level: z
+        .number()
+        .optional()
+        .describe('Cấp độ quyền hạn (0: User thường, 1, 2: VIP, 3: Admin)'),
+      custom_tokens: z
+        .number()
+        .optional()
+        .describe('Hạn mức tokens tuỳ chỉnh mỗi ngày'),
+      custom_requests: z
+        .number()
+        .optional()
+        .describe('Hạn mức requests tuỳ chỉnh mỗi ngày'),
     }),
-  }
+  },
 );
 
 /**
  * 5. Tool xoá tài khoản (Chỉ Cấp 3)
  */
-export const deleteUserTool = tool(
-  async (input) => {
-    const callerLevel = input.caller_permission_level ?? 0;
+export const deleteUserTool = authorizedTool(
+  async (input, actor) => {
+    const callerLevel = actor.permission_level ?? 0;
     if (callerLevel < 3) {
       return JSON.stringify({
         success: false,
@@ -203,7 +221,10 @@ export const deleteUserTool = tool(
       let accountId = input.account_id_or_username.trim();
       const userDetail = await getService().getUserByIdOrUsername(accountId);
       if (!userDetail || !userDetail.account) {
-        return JSON.stringify({ success: false, error: `Không tìm thấy tài khoản để xoá: "${accountId}".` });
+        return JSON.stringify({
+          success: false,
+          error: `Không tìm thấy tài khoản để xoá: "${accountId}".`,
+        });
       }
 
       await getService().deleteAccount(userDetail.account.id);
@@ -217,20 +238,22 @@ export const deleteUserTool = tool(
   },
   {
     name: 'delete_user',
-    description: `Xoá vĩnh viễn một tài khoản và dữ liệu liên quan khỏi hệ thống. BẮT BUỘC caller_permission_level = 3.`,
+    minimumLevel: 3,
+    description: `Xoá vĩnh viễn một tài khoản và dữ liệu liên quan khỏi hệ thống. Chỉ dành cho quản trị viên.`,
     schema: z.object({
-      caller_permission_level: z.number().describe('Cấp độ quyền hạn của người gọi (0, 1, 2, hoặc 3)'),
-      account_id_or_username: z.string().describe('Username hoặc Account ID của tài khoản cần xoá'),
+      account_id_or_username: z
+        .string()
+        .describe('Username hoặc Account ID của tài khoản cần xoá'),
     }),
-  }
+  },
 );
 
 /**
  * 6. Tool đóng băng hoặc mở khoá tài khoản (Chỉ Cấp 3)
  */
-export const freezeUserTool = tool(
-  async (input) => {
-    const callerLevel = input.caller_permission_level ?? 0;
+export const freezeUserTool = authorizedTool(
+  async (input, actor) => {
+    const callerLevel = actor.permission_level ?? 0;
     if (callerLevel < 3) {
       return JSON.stringify({
         success: false,
@@ -239,13 +262,20 @@ export const freezeUserTool = tool(
     }
 
     try {
-      const userDetail = await getService().getUserByIdOrUsername(input.account_id_or_username);
+      const userDetail = await getService().getUserByIdOrUsername(
+        input.account_id_or_username,
+      );
       if (!userDetail || !userDetail.account) {
-        return JSON.stringify({ success: false, error: `Không tìm thấy tài khoản: "${input.account_id_or_username}".` });
+        return JSON.stringify({
+          success: false,
+          error: `Không tìm thấy tài khoản: "${input.account_id_or_username}".`,
+        });
       }
 
       await getService().freezeAccount(userDetail.account.id, input.is_active);
-      const actionText = input.is_active ? 'MỞ KHOÁ / KÍCH HOẠT LẠI' : 'ĐÓNG BĂNG / KHOÁ';
+      const actionText = input.is_active
+        ? 'MỞ KHOÁ / KÍCH HOẠT LẠI'
+        : 'ĐÓNG BĂNG / KHOÁ';
       return JSON.stringify({
         success: true,
         message: `Đã ${actionText} tài khoản "${userDetail.account.username}". Trạng thái is_active = ${input.is_active}.`,
@@ -256,21 +286,25 @@ export const freezeUserTool = tool(
   },
   {
     name: 'freeze_user',
-    description: `Đóng băng (is_active = false) hoặc mở khoá (is_active = true) một tài khoản. BẮT BUỘC caller_permission_level = 3.`,
+    minimumLevel: 3,
+    description: `Đóng băng (is_active = false) hoặc mở khoá (is_active = true) một tài khoản. Chỉ dành cho quản trị viên.`,
     schema: z.object({
-      caller_permission_level: z.number().describe('Cấp độ quyền hạn của người gọi (0, 1, 2, hoặc 3)'),
-      account_id_or_username: z.string().describe('Username hoặc Account ID của tài khoản'),
-      is_active: z.boolean().describe('true để mở khoá, false để đóng băng tài khoản'),
+      account_id_or_username: z
+        .string()
+        .describe('Username hoặc Account ID của tài khoản'),
+      is_active: z
+        .boolean()
+        .describe('true để mở khoá, false để đóng băng tài khoản'),
     }),
-  }
+  },
 );
 
 /**
  * 7. Tool điều chỉnh hạn mức tokens và requests (Chỉ Cấp 3)
  */
-export const adjustUserQuotaTool = tool(
-  async (input) => {
-    const callerLevel = input.caller_permission_level ?? 0;
+export const adjustUserQuotaTool = authorizedTool(
+  async (input, actor) => {
+    const callerLevel = actor.permission_level ?? 0;
     if (callerLevel < 3) {
       return JSON.stringify({
         success: false,
@@ -279,12 +313,21 @@ export const adjustUserQuotaTool = tool(
     }
 
     try {
-      const userDetail = await getService().getUserByIdOrUsername(input.user_id_or_username);
+      const userDetail = await getService().getUserByIdOrUsername(
+        input.user_id_or_username,
+      );
       if (!userDetail || !userDetail.user) {
-        return JSON.stringify({ success: false, error: `Không tìm thấy user: "${input.user_id_or_username}".` });
+        return JSON.stringify({
+          success: false,
+          error: `Không tìm thấy user: "${input.user_id_or_username}".`,
+        });
       }
 
-      const updated = await getService().addUsage(userDetail.user.id, input.tokens_delta || 0, input.requests_delta || 0);
+      const updated = await getService().addUsage(
+        userDetail.user.id,
+        input.tokens_delta || 0,
+        input.requests_delta || 0,
+      );
       return JSON.stringify({
         success: true,
         message: `Đã cập nhật hạn mức cho user "${userDetail.user.name ?? userDetail.account?.username}".`,
@@ -297,22 +340,32 @@ export const adjustUserQuotaTool = tool(
   },
   {
     name: 'adjust_user_quota',
-    description: `Cộng hoặc trừ thêm tokens / requests cho một user. BẮT BUỘC caller_permission_level = 3.`,
+    minimumLevel: 3,
+    description: `Cộng hoặc trừ thêm tokens / requests cho một user. Chỉ dành cho quản trị viên.`,
     schema: z.object({
-      caller_permission_level: z.number().describe('Cấp độ quyền hạn của người gọi (0, 1, 2, hoặc 3)'),
-      user_id_or_username: z.string().describe('Username hoặc User ID của tài khoản cần điều chỉnh'),
-      tokens_delta: z.number().describe('Số lượng tokens cần cộng thêm (hoặc số âm nếu muốn trừ bớt)'),
-      requests_delta: z.number().describe('Số lượng requests cần cộng thêm (hoặc số âm nếu muốn trừ bớt)'),
+      user_id_or_username: z
+        .string()
+        .describe('Username hoặc User ID của tài khoản cần điều chỉnh'),
+      tokens_delta: z
+        .number()
+        .describe(
+          'Số lượng tokens cần cộng thêm (hoặc số âm nếu muốn trừ bớt)',
+        ),
+      requests_delta: z
+        .number()
+        .describe(
+          'Số lượng requests cần cộng thêm (hoặc số âm nếu muốn trừ bớt)',
+        ),
     }),
-  }
+  },
 );
 
 /**
  * 8. Tool cập nhật thông tin hồ sơ
  */
-export const updateUserProfileTool = tool(
-  async (input) => {
-    const callerLevel = input.caller_permission_level ?? 0;
+export const updateUserProfileTool = authorizedTool(
+  async (input, actor) => {
+    const callerLevel = actor.permission_level ?? 0;
 
     // Cấp 0 tuyệt đối không được sửa bất kỳ thông tin nào
     if (callerLevel === 0) {
@@ -322,34 +375,49 @@ export const updateUserProfileTool = tool(
       });
     }
 
-    let targetUserId = input.caller_user_id;
+    let targetUserId = actor.userId;
 
     // Nếu sửa người khác, bắt buộc cấp 3
-    if (input.target_user_id_or_username && input.target_user_id_or_username !== targetUserId) {
+    if (
+      input.target_user_id_or_username &&
+      input.target_user_id_or_username !== targetUserId
+    ) {
       if (callerLevel < 3) {
         return JSON.stringify({
           success: false,
           error: `TỪ CHỐI: Bạn chỉ có thể sửa hồ sơ của chính mình, không được phép sửa hồ sơ người khác!`,
         });
       }
-      const targetDetail = await getService().getUserByIdOrUsername(input.target_user_id_or_username);
+      const targetDetail = await getService().getUserByIdOrUsername(
+        input.target_user_id_or_username,
+      );
       if (!targetDetail || !targetDetail.user) {
-        return JSON.stringify({ success: false, error: `Không tìm thấy user mục tiêu.` });
+        return JSON.stringify({
+          success: false,
+          error: `Không tìm thấy user mục tiêu.`,
+        });
       }
       targetUserId = targetDetail.user.id;
     }
 
     if (!targetUserId) {
-      return JSON.stringify({ success: false, error: `Không xác định được User ID để cập nhật.` });
+      return JSON.stringify({
+        success: false,
+        error: `Không xác định được User ID để cập nhật.`,
+      });
     }
 
     try {
       const updateData: any = {};
       if (input.name !== undefined) updateData.name = input.name;
       if (input.gender !== undefined) updateData.gender = input.gender;
-      if (input.description !== undefined) updateData.description = input.description;
+      if (input.description !== undefined)
+        updateData.description = input.description;
 
-      const updated = await getService().updateProfile(targetUserId, updateData);
+      const updated = await getService().updateProfile(
+        targetUserId,
+        updateData,
+      );
       return JSON.stringify({
         success: true,
         message: `Đã cập nhật thông tin hồ sơ thành công.`,
@@ -361,14 +429,21 @@ export const updateUserProfileTool = tool(
   },
   {
     name: 'update_user_profile',
+    minimumLevel: 1,
     description: `Cập nhật thông tin hồ sơ (name, gender, description). CẤP 0 TUYỆT ĐỐI BỊ CẤM SỬ DỤNG. Cấp 1, 2 có thể sửa thông tin của mình. Chỉ Cấp 3 mới sửa được thông tin người khác.`,
     schema: z.object({
-      caller_permission_level: z.number().describe('Cấp độ quyền hạn của người gọi (0, 1, 2, hoặc 3). Cấp 0 tuyệt đối bị từ chối.'),
-      caller_user_id: z.string().optional().describe('User ID của người gọi'),
-      target_user_id_or_username: z.string().optional().describe('User ID hoặc username mục tiêu (để trống nếu sửa chính mình)'),
+      target_user_id_or_username: z
+        .string()
+        .optional()
+        .describe(
+          'User ID hoặc username mục tiêu (để trống nếu sửa chính mình)',
+        ),
       name: z.string().optional().describe('Tên mới'),
-      gender: z.string().optional().describe('Giới tính mới (male, female, other)'),
+      gender: z
+        .string()
+        .optional()
+        .describe('Giới tính mới (male, female, other)'),
       description: z.string().optional().describe('Mô tả mới'),
     }),
-  }
+  },
 );

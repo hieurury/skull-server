@@ -1,37 +1,22 @@
-import { Controller, Post, Body, Res, Get, HttpCode, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Res,
+  Get,
+  HttpCode,
+  UseGuards,
+  Request,
+} from '@nestjs/common';
 import { AppService } from './app.service';
 import { UsersService } from './users/users.service';
 import { AuthGuard } from './auth/auth.guard';
 import { ChatMessage } from './types/types';
 
-// ── Administrator timeout messages ────────────────────────────────────────────
-const TIMEOUT_MESSAGES = [
-  // Không rõ ràng
-  "Yêu cầu của bạn không rõ ràng, không ai hiểu được cả, xin hãy yêu cầu rõ hơn.",
-  "Tất cả đều mô hồ như sương buổi sáng, không ai parse được ý muốn của bạn.",
-  // Quá tải
-  "Quá nhiều yêu cầu được đặt ra trong 1 thời gian ngắn, đừng gấp rút vậy, chờ một chút xem nào.",
-  "Hàng đợi xử lý đầy ứ, đang cố gắng nhưng không kịp đáp ứng nổi rồi.",
-  // Mệt
-  "Có vẻ tất cả nhân viên đều mệt, không ai phản hồi nổi nữa. Hãy cho họ nghỉ ngơi.",
-  "Skull đang ngủ quên trên bàn làm việc. Spirit thì đang ngồi thiền. Không ai trực được.",
-  "Toàn bộ tập thể đã đồng loạt nộp đơn muốn nghỉ phép. Không ai ở văn phòng.",
-  // Kỹ thuật
-  "Kết nối đến não bộ AI quá chậm. Ai đó đã cắm nhầm dây điện vào ổ USB.",
-  "Server đang nghĩ ngợi do sự nghèo nàn của công ty. Đừng hỏi tại sao chậm.",
-  "Model AI đang đọc lại câu hỏi lần thứ 10 mà vẫn không hiểu. Đã từ chối phản hồi.",
-  // Hài hước
-  "Tất cả agents đang xếp hàng chờ toilet. Vui lòng thử lại sau.",
-  "Hệ thống đã nhận tin nhưng đang giả vờ không thấy. Đó là quyền lợi của nhân viên.",
-  "Không rõ lý do, nhưng chắc tại bạn. Hãy thử lại sau vài phút.",
-];
-
-function getRandomTimeoutMsg(): string {
-  return TIMEOUT_MESSAGES[Math.floor(Math.random() * TIMEOUT_MESSAGES.length)];
-}
-
 /** Thời gian chờ phản hồi đầu tiên tối đa (ms). Server Render free tier có thể chậm. */
 const FIRST_CHUNK_TIMEOUT_MS = 45_000; // 45 giây
+
+const RUN_TIMEOUT_MS = 180_000;
 
 type ChatRequest = {
   prompt: string;
@@ -84,7 +69,11 @@ export class AppController {
    */
   @UseGuards(AuthGuard)
   @Post('/stream')
-  async streamAgent(@Request() req: any, @Body() body: ChatRequest, @Res() res: any) {
+  async streamAgent(
+    @Request() req: any,
+    @Body() body: ChatRequest,
+    @Res() res: any,
+  ) {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
@@ -114,7 +103,11 @@ export class AppController {
       return;
     }
 
-    if (!body?.prompt || typeof body.prompt !== 'string' || !body.prompt.trim()) {
+    if (
+      !body?.prompt ||
+      typeof body.prompt !== 'string' ||
+      !body.prompt.trim()
+    ) {
       emit({
         agentName: 'administrator',
         type: 'info',
@@ -137,7 +130,8 @@ export class AppController {
         emit({
           agentName: 'administrator',
           type: 'warning',
-          content: 'Bạn đã sử dụng hết số lượt yêu cầu (requests) cho phép. Vui lòng quay lại sau hoặc liên hệ quản trị viên.',
+          content:
+            'Bạn đã sử dụng hết số lượt yêu cầu (requests) cho phép. Vui lòng quay lại sau hoặc liên hệ quản trị viên.',
         });
         emit({ agentName: 'administrator', type: 'end', content: '' });
         res.end();
@@ -148,7 +142,8 @@ export class AppController {
         emit({
           agentName: 'administrator',
           type: 'warning',
-          content: 'Bạn đã sử dụng hết số lượng tokens khả dụng. Vui lòng nạp thêm hoặc liên hệ quản trị viên.',
+          content:
+            'Bạn đã sử dụng hết số lượng tokens khả dụng. Vui lòng nạp thêm hoặc liên hệ quản trị viên.',
         });
         emit({ agentName: 'administrator', type: 'end', content: '' });
         res.end();
@@ -159,15 +154,32 @@ export class AppController {
       await this.usersService.addUsage(userId, 0, -1);
     }
 
+    const abortController = new AbortController();
+    const onClose = () =>
+      abortController.abort(new Error('Client disconnected'));
+    res.once('close', onClose);
+    const deadlineId = setTimeout(() => {
+      emit({
+        agentName: 'administrator',
+        type: 'error',
+        content: 'Tác vụ vượt quá thời gian xử lý cho phép.',
+      });
+      emit({ agentName: 'administrator', type: 'end', content: '' });
+      abortController.abort(new Error('Run deadline exceeded'));
+      if (!res.writableEnded) res.end();
+    }, RUN_TIMEOUT_MS);
+
     // Timeout: nếu sau 45s không có chunk nào đến → emit admin message
     const timeoutId = setTimeout(() => {
       if (!firstChunkReceived && !res.writableEnded) {
         emit({
           agentName: 'administrator',
           type: 'chunk',
-          content: getRandomTimeoutMsg(),
+          content:
+            'Chưa nhận được phản hồi trong thời gian cho phép. Vui lòng thử lại.',
         });
         emit({ agentName: 'administrator', type: 'end', content: '' });
+        abortController.abort(new Error('First response timeout'));
         res.end();
       }
     }, FIRST_CHUNK_TIMEOUT_MS);
@@ -183,6 +195,7 @@ export class AppController {
           permission_level: permissionLevel,
           name: user.name,
         },
+        abortController.signal,
       );
 
       for await (const chunk of stream) {
@@ -192,7 +205,12 @@ export class AppController {
         }
 
         // Khấu trừ tokens thực tế tiêu thụ từ LLM vào DB
-        if (chunk.type === 'tokens' && chunk.tokens && permissionLevel < 3 && userId) {
+        if (
+          chunk.type === 'tokens' &&
+          chunk.tokens &&
+          permissionLevel < 3 &&
+          userId
+        ) {
           await this.usersService.addUsage(userId, -chunk.tokens, 0);
         }
 
@@ -207,6 +225,9 @@ export class AppController {
       });
       emit({ agentName: 'administrator', type: 'end', content: '' });
     } finally {
+      abortController.abort();
+      res.off('close', onClose);
+      clearTimeout(deadlineId);
       clearTimeout(timeoutId);
       if (!res.writableEnded) res.end();
     }
