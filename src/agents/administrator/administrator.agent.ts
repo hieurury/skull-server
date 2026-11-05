@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { createAgent } from 'langchain';
+import type { Principal } from '../../auth/execution-context';
 import { ChatMessage } from '../../types/types';
 import { administratorSystemPrompt, MAX_HOPS } from './system-prompt';
 import { adminListAgentsTool } from '../../tools/administrator/list-agents.tool';
@@ -41,7 +42,11 @@ export class AdministratorAgent {
   async *streamRun(
     prompt: string,
     history: ChatMessage[] = [],
-    options: { signal?: AbortSignal; userContext?: string } = {},
+    options: {
+      signal?: AbortSignal;
+      userContext?: string;
+      principal?: Principal;
+    } = {},
   ): AsyncGenerator<any> {
     const agentInstance = createAgent({
       model: this.model,
@@ -59,6 +64,7 @@ export class AdministratorAgent {
     for await (const event of (agentInstance as any).streamEvents(input, {
       version: 'v2',
       signal: options.signal,
+      configurable: { principal: options.principal },
       recursionLimit: 32,
     })) {
       yield event;

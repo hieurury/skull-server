@@ -1,4 +1,18 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { Principal, requireAccess } from '../auth/execution-context';
+import {
+  validate,
+  taskInput,
+  taskUpdate,
+  planInput,
+  planUpdate,
+  planWithTasks,
+} from './input-validation';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Plan, PlanItem } from './schemas/plan.schema';
@@ -17,10 +31,31 @@ export class PlansService {
     PlansService.instance = this;
   }
 
+  private async assertOwnedTasks(
+    userId: string,
+    items: { taskId: string }[] = [],
+  ) {
+    const ids = items.map((item) => item.taskId);
+    if (new Set(ids).size !== ids.length)
+      throw new BadRequestException('Duplicate task IDs');
+    if (!ids.length) return;
+    const count = await this.taskModel
+      .countDocuments({ _id: { $in: ids }, userId: new Types.ObjectId(userId) })
+      .exec();
+    if (count !== ids.length)
+      throw new ForbiddenException(
+        'Task does not exist or belongs to another user',
+      );
+  }
+
   /**
    * Tạo một Kế hoạch (Plan) mới
    */
-  async createPlan(userId: string, dto: CreatePlanDto): Promise<Plan> {
+  async createPlan(actor: Principal, dto: CreatePlanDto): Promise<Plan> {
+    requireAccess(actor, 1);
+    const userId = actor.userId;
+    dto = validate(planInput, dto);
+    await this.assertOwnedTasks(userId, dto.items);
     const userObjectId = new Types.ObjectId(userId);
 
     const formattedItems: PlanItem[] = [];
@@ -64,18 +99,18 @@ export class PlansService {
    * Tạo Kế hoạch cùng toàn bộ danh sách Task con cùng lúc
    */
   async createPlanWithTasks(
-    userId: string,
+    actor: Principal,
     dto: {
       title: string;
       description?: string;
-      startDate?: string;
-      targetDate?: string;
+      startDate?: string | Date;
+      targetDate?: string | Date;
       status?: 'active' | 'completed' | 'archived';
       tasks: Array<{
         title: string;
         description?: string;
         type?: 'work' | 'schedule';
-        scheduledDate?: string;
+        scheduledDate?: string | Date;
         startTime?: string;
         endTime?: string;
         priority?: 'low' | 'medium' | 'high' | 'urgent';
@@ -89,6 +124,9 @@ export class PlansService {
       }>;
     },
   ) {
+    requireAccess(actor, 1);
+    const userId = actor.userId;
+    dto = validate(planWithTasks, dto);
     const userObjectId = new Types.ObjectId(userId);
 
     // 1. Tạo Plan trước
@@ -105,7 +143,12 @@ export class PlansService {
     const savedPlan = await plan.save();
 
     // 2. Tạo từng Task con và gán planId
-    const planItems: Array<{ taskId: Types.ObjectId; order: number; status: string; note: string }> = [];
+    const planItems: Array<{
+      taskId: Types.ObjectId;
+      order: number;
+      status: string;
+      note: string;
+    }> = [];
     const createdTasks: any[] = [];
 
     if (dto.tasks && dto.tasks.length > 0) {
@@ -154,7 +197,12 @@ export class PlansService {
   /**
    * Lấy danh sách Kế hoạch kèm theo tính toán tiến độ (% hoàn thành)
    */
-  async findAll(userId: string, filter: { status?: string; search?: string } = {}) {
+  async findAll(
+    actor: Principal,
+    filter: { status?: string; search?: string } = {},
+  ) {
+    requireAccess(actor, 0);
+    const userId = actor.userId;
     const userObjectId = new Types.ObjectId(userId);
     const query: any = { userId: userObjectId };
 
@@ -167,13 +215,19 @@ export class PlansService {
       query.$or = [{ title: regex }, { description: regex }];
     }
 
-    const plans = await this.planModel.find(query).sort({ createdAt: -1 }).lean().exec();
+    const plans = await this.planModel
+      .find(query)
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
 
     // Tính toán thống kê cho từng plan
     return plans.map((plan: any) => {
       const totalTasks = plan.items?.length || 0;
-      const completedTasks = plan.items?.filter((it: any) => it.status === 'completed').length || 0;
-      const progressPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+      const completedTasks =
+        plan.items?.filter((it: any) => it.status === 'completed').length || 0;
+      const progressPercentage =
+        totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
       return {
         ...plan,
@@ -189,7 +243,9 @@ export class PlansService {
   /**
    * Lấy chi tiết Kế hoạch kèm populate Task chi tiết
    */
-  async findOne(userId: string, planId: string) {
+  async findOne(actor: Principal, planId: string) {
+    requireAccess(actor, 0);
+    const userId = actor.userId;
     if (!Types.ObjectId.isValid(planId)) {
       throw new NotFoundException('ID kế hoạch không hợp lệ.');
     }
@@ -205,7 +261,10 @@ export class PlansService {
 
     // Lấy thông tin chi tiết các task trong plan
     const taskIds = (plan.items || []).map((it) => it.taskId);
-    const tasks = await this.taskModel.find({ _id: { $in: taskIds } }).lean().exec();
+    const tasks = await this.taskModel
+      .find({ _id: { $in: taskIds }, userId: new Types.ObjectId(userId) })
+      .lean()
+      .exec();
     const taskMap = new Map(tasks.map((t) => [t._id.toString(), t]));
 
     // Gắn thông tin task vào từng item theo thứ tự order
@@ -220,8 +279,11 @@ export class PlansService {
       });
 
     const totalTasks = enrichedItems.length;
-    const completedTasks = enrichedItems.filter((it) => it.status === 'completed').length;
-    const progressPercentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+    const completedTasks = enrichedItems.filter(
+      (it) => it.status === 'completed',
+    ).length;
+    const progressPercentage =
+      totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
 
     return {
       ...plan,
@@ -237,14 +299,24 @@ export class PlansService {
   /**
    * Cập nhật Kế hoạch
    */
-  async update(userId: string, planId: string, dto: UpdatePlanDto): Promise<Plan> {
+  async update(
+    actor: Principal,
+    planId: string,
+    dto: UpdatePlanDto,
+  ): Promise<Plan> {
+    requireAccess(actor, 1);
+    const userId = actor.userId;
+    dto = validate(planUpdate, dto);
+    if (dto.items) await this.assertOwnedTasks(userId, dto.items);
     const existing = await this.planModel.findById(planId).exec();
     if (!existing) {
       throw new NotFoundException('Không tìm thấy kế hoạch.');
     }
 
     if (existing.userId.toString() !== userId) {
-      throw new ForbiddenException('Bạn không có quyền chỉnh sửa kế hoạch này.');
+      throw new ForbiddenException(
+        'Bạn không có quyền chỉnh sửa kế hoạch này.',
+      );
     }
 
     const updatePayload: any = { ...dto };
@@ -254,7 +326,9 @@ export class PlansService {
     }
 
     if (dto.targetDate !== undefined) {
-      updatePayload.targetDate = dto.targetDate ? new Date(dto.targetDate) : null;
+      updatePayload.targetDate = dto.targetDate
+        ? new Date(dto.targetDate)
+        : null;
     }
 
     if (dto.items) {
@@ -267,7 +341,11 @@ export class PlansService {
     }
 
     const updated = await this.planModel
-      .findByIdAndUpdate(planId, { $set: updatePayload }, { returnDocument: 'after' })
+      .findOneAndUpdate(
+        { _id: planId, userId: new Types.ObjectId(userId) },
+        { $set: updatePayload },
+        { returnDocument: 'after', runValidators: true },
+      )
       .exec();
 
     return updated as Plan;
@@ -276,24 +354,37 @@ export class PlansService {
   /**
    * Thêm một Task vào Kế hoạch
    */
-  async addTaskToPlan(userId: string, planId: string, taskId: string, note?: string) {
+  async addTaskToPlan(
+    actor: Principal,
+    planId: string,
+    taskId: string,
+    note?: string,
+  ) {
+    requireAccess(actor, 1);
+    const userId = actor.userId;
     if (!Types.ObjectId.isValid(planId) || !Types.ObjectId.isValid(taskId)) {
       throw new BadRequestException('ID kế hoạch hoặc công việc không hợp lệ.');
     }
 
     const userObjectId = new Types.ObjectId(userId);
-    const plan = await this.planModel.findOne({ _id: new Types.ObjectId(planId), userId: userObjectId }).exec();
+    const plan = await this.planModel
+      .findOne({ _id: new Types.ObjectId(planId), userId: userObjectId })
+      .exec();
     if (!plan) {
       throw new NotFoundException('Kế hoạch không tồn tại.');
     }
 
-    const task = await this.taskModel.findOne({ _id: new Types.ObjectId(taskId), userId: userObjectId }).exec();
+    const task = await this.taskModel
+      .findOne({ _id: new Types.ObjectId(taskId), userId: userObjectId })
+      .exec();
     if (!task) {
       throw new NotFoundException('Công việc không tồn tại.');
     }
 
     // Kiểm tra task đã có trong plan chưa
-    const alreadyExists = plan.items.some((it) => it.taskId.toString() === taskId);
+    const alreadyExists = plan.items.some(
+      (it) => it.taskId.toString() === taskId,
+    );
     if (!alreadyExists) {
       const order = plan.items.length + 1;
       plan.items.push({
@@ -309,15 +400,19 @@ export class PlansService {
     task.planId = plan._id as Types.ObjectId;
     await task.save();
 
-    return this.findOne(userId, planId);
+    return this.findOne(actor, planId);
   }
 
   /**
    * Gỡ một Task ra khỏi Kế hoạch
    */
-  async removeTaskFromPlan(userId: string, planId: string, taskId: string) {
+  async removeTaskFromPlan(actor: Principal, planId: string, taskId: string) {
+    requireAccess(actor, 1);
+    const userId = actor.userId;
     const userObjectId = new Types.ObjectId(userId);
-    const plan = await this.planModel.findOne({ _id: new Types.ObjectId(planId), userId: userObjectId }).exec();
+    const plan = await this.planModel
+      .findOne({ _id: new Types.ObjectId(planId), userId: userObjectId })
+      .exec();
     if (!plan) {
       throw new NotFoundException('Kế hoạch không tồn tại.');
     }
@@ -327,7 +422,11 @@ export class PlansService {
 
     // Bỏ gán planId của task
     await this.taskModel.updateOne(
-      { _id: new Types.ObjectId(taskId), userId: userObjectId },
+      {
+        _id: new Types.ObjectId(taskId),
+        userId: userObjectId,
+        planId: plan._id,
+      },
       { $set: { planId: null } },
     );
 
@@ -337,9 +436,17 @@ export class PlansService {
   /**
    * Sắp xếp lại thứ tự các task trong Kế hoạch
    */
-  async reorderTasks(userId: string, planId: string, newOrders: { taskId: string; order: number }[]) {
+  async reorderTasks(
+    actor: Principal,
+    planId: string,
+    newOrders: { taskId: string; order: number }[],
+  ) {
+    requireAccess(actor, 1);
+    const userId = actor.userId;
     const userObjectId = new Types.ObjectId(userId);
-    const plan = await this.planModel.findOne({ _id: new Types.ObjectId(planId), userId: userObjectId }).exec();
+    const plan = await this.planModel
+      .findOne({ _id: new Types.ObjectId(planId), userId: userObjectId })
+      .exec();
     if (!plan) {
       throw new NotFoundException('Kế hoạch không tồn tại.');
     }
@@ -354,23 +461,34 @@ export class PlansService {
     }
 
     await plan.save();
-    return this.findOne(userId, planId);
+    return this.findOne(actor, planId);
   }
 
   /**
    * Xoá Kế hoạch (có thể chọn giữ lại hoặc xoá luôn các task con)
    */
-  async remove(userId: string, planId: string, deleteTasks = false) {
+  async remove(actor: Principal, planId: string, deleteTasks = false) {
+    requireAccess(actor, 1);
+    const userId = actor.userId;
     const userObjectId = new Types.ObjectId(userId);
-    const plan = await this.planModel.findOne({ _id: new Types.ObjectId(planId), userId: userObjectId }).exec();
+    const plan = await this.planModel
+      .findOne({ _id: new Types.ObjectId(planId), userId: userObjectId })
+      .exec();
     if (!plan) {
       throw new NotFoundException('Kế hoạch không tồn tại.');
     }
 
     if (deleteTasks) {
-      await this.taskModel.deleteMany({ planId: plan._id, userId: userObjectId }).exec();
+      await this.taskModel
+        .deleteMany({ planId: plan._id, userId: userObjectId })
+        .exec();
     } else {
-      await this.taskModel.updateMany({ planId: plan._id, userId: userObjectId }, { $set: { planId: null } }).exec();
+      await this.taskModel
+        .updateMany(
+          { planId: plan._id, userId: userObjectId },
+          { $set: { planId: null } },
+        )
+        .exec();
     }
 
     await this.planModel.findByIdAndDelete(planId).exec();

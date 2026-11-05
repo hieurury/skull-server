@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { principalFromRequest } from './auth/execution-context';
 import { agentRegistry } from './agents/registry/agent.registry';
 import { administratorAgent } from './agents/administrator/administrator.agent';
 import { ChatMessage, StreamChunk } from './types/types';
@@ -60,6 +61,9 @@ export class AppService {
         {
           signal,
           userContext: userContextStr,
+          principal: userContext
+            ? principalFromRequest(userContext)
+            : undefined,
         },
       )) {
         signal?.throwIfAborted();
