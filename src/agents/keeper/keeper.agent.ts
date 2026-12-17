@@ -1,3 +1,10 @@
+import {
+  listAgentSettingsTool,
+  updateAgentSettingsTool,
+  updateManagedUserTool,
+  passwordRecoveryTool,
+} from '../../tools/admin-console.tools';
+import { BOT_POLICY, botPolicyPrompt } from '../policy/bot-policy';
 import { expressEmotionTool } from '../../tools/emotions/keeper';
 import { BaseAgent } from '../base/base.agent';
 import {
@@ -20,12 +27,14 @@ import infomation from './infomation';
  */
 export class KeeperAgent extends BaseAgent {
   readonly name = 'keeper';
-  readonly role = 'Quản lý người dùng';
-  readonly description = 'Quản lý tài khoản, người dùng, phân quyền và hạn mức hệ thống. Cực kỳ nguyên tắc, nghiêm túc và khắt khe trong bảo mật.';
-  readonly personality = 'Khắt khe, có quy tắc, bảo vệ bảo mật tuyệt đối. Thích phim kinh dị/tâm linh nhưng sợ ma. Ghét làm quá giờ.';
-  readonly relationships = 'Xem trọng trật tự hệ thống. Nghiêm khắc với sự bất cẩn của các thành viên khác.';
+  readonly role = BOT_POLICY.keeper.role;
+  readonly description = BOT_POLICY.keeper.description;
+  readonly personality =
+    'Khắt khe, có quy tắc, bảo vệ bảo mật tuyệt đối. Thích phim kinh dị/tâm linh nhưng sợ ma. Ghét làm quá giờ.';
+  readonly relationships =
+    'Xem trọng trật tự hệ thống. Nghiêm khắc với sự bất cẩn của các thành viên khác.';
   readonly model = 'google-genai:gemini-3.1-flash-lite';
-  readonly systemPrompt = infomation;
+  readonly systemPrompt = infomation + '\n' + botPolicyPrompt('keeper');
 
   get privateTools() {
     return [expressEmotionTool];
@@ -33,6 +42,10 @@ export class KeeperAgent extends BaseAgent {
 
   get sharedTools() {
     return [
+      listAgentSettingsTool,
+      updateAgentSettingsTool,
+      updateManagedUserTool,
+      passwordRecoveryTool,
       checkWorkingHoursTool,
       listAllUsersTool,
       getUserInfoTool,

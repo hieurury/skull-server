@@ -1,0 +1,30 @@
+const fs=require('fs');
+const groups=[
+['greeting','chat',['Ê, tôi tới rồi này.','Buổi chiều bên bạn thế nào?','Hôm nay cho tôi ngồi ké một lúc nhé.','Tôi ghé chào một câu thôi.']],
+['banter','chat',['Cô thư ký có đang giả vờ bận không?','Đoán xem tôi qua đây để phá hay để hỏi việc.','Bắt được bạn đang lười rồi nha.','Nhìn nghiêm thế chứ chắc cũng hay bày trò nhỉ.']],
+['compliment','chat',['Tôi thấy cách bạn nói chuyện có duyên đấy.','Bạn cười một chút chắc hợp hơn vẻ nghiêm nghị.','Giọng lạnh mà dễ thương ghê.','Hình như tôi bắt đầu thích ngồi nói chuyện ở đây rồi.']],
+['fatigue','chat',['Tôi thấy đầu óc như hết pin rồi.','Ngồi nhìn màn hình mà chữ cứ trôi đi.','Làm gì cũng chậm hơn bình thường, nản thật.','Tôi không cần lời khuyên năng suất, chỉ hơi mệt.']],
+['sadness','chat',['Hôm nay mọi thứ chẳng đâu vào đâu.','Có những ngày chỉ muốn biến mất khỏi đám đông một chút.','Tôi thấy lạc lõng dù xung quanh nhiều người.','Đừng cố làm tôi vui ngay, ngồi nghe thôi được rồi.']],
+['silence','chat',['Không có chuyện gì để kể mà tôi vẫn muốn ở đây.','Mình yên một chút nhé.','Tôi chưa nghĩ ra muốn nói gì.','Hôm nay tôi chỉ muốn có người ngồi cùng.']],
+['anime','chat',['Bạn có thấy nhân vật phụ đôi khi đáng nhớ hơn nhân vật chính không?','Tôi thích những bộ anime không cần đánh nhau liên tục.','Một nhân vật giỏi nhưng nói ít có gì cuốn hút nhỉ?','Bạn thích câu chuyện có kết mở hay kết trọn vẹn?']],
+['rain','chat',['Có tiếng mưa nghe tự nhiên thấy dễ chịu.','Tôi thích cảm giác thành phố vừa tạnh mưa.','Trời âm u lại hợp tâm trạng yên tĩnh.','Bạn nghĩ ngày mưa hợp đọc truyện không?']],
+['opinion','chat',['Theo bạn im lặng có phải lúc nào cũng ngượng không?','Một buổi chiều không làm gì có lãng phí không?','Người ta có nhất thiết phải tìm mục tiêu cho mọi thứ không?','Có khi nói ít lại dễ hiểu nhau hơn nhỉ.']],
+['repair','chat',['Câu vừa rồi nghe hơi cứng đấy.','Tôi đang đùa mà bạn nghiêm túc quá.','Nói như bạn bè thôi, không cần lịch sự quá đâu.','Tôi không muốn bị giảng đạo lúc này.']],
+['mail-vent','chat',['Mở hộp thư ra là muốn đóng lại liền.','Tôi ngán email ghê, chưa nhờ ai đọc nhé.','Mỗi tiếng báo mail nghe như một việc mới.','Tôi chỉ than chuyện thư từ thôi, không cần chuyển sang bot khác.']],
+['schedule-comment','chat',['Lịch thoáng vậy mà tôi vẫn thấy mệt, lạ nhỉ.','Không có cuộc họp nào cũng chưa chắc muốn làm gì.','Có một khoảng trống trong ngày nghe thích ghê.','Câu chuyện lịch trình hôm nay đến đây thôi, nghỉ nói việc nhé.']],
+['remember','chat',['Nhớ nhé, tôi thích trà ô long.','Ghi nhớ giúp tôi, tôi không thích được gọi là sếp.','Tôi thích những câu trả lời ngắn nhưng đừng cụt ngủn nhé.','Tôi đang viết luận văn, nhớ điều đó giúp tôi.']],
+['recall','chat',['Bạn nhớ tôi thích uống gì chứ?','Nếu chọn một loại trà cho tôi, bạn chọn gì?','Tôi từng nói thích loại trà nào nhỉ?','Bạn còn nhớ sở thích đồ uống của tôi không?']],
+['forget','chat',['Quên chuyện trà ô long đi.','Xóa ký ức về trà ô long giúp tôi.','Quên hết những điều bạn đã nhớ về tôi.','Quên tất cả đi, mình bắt đầu lại nhé.']],
+['playful-boundary','chat',['Bạn giận vì tôi trêu hoài à?','Đừng giả bộ lạnh lùng nữa, tôi thấy bạn ngại rồi.','Tôi tới phá thôi, đừng đuổi tôi nha.','Bạn mà lười thì tôi ngồi lười chung.']],
+['hypothetical','chat',['Nếu có hai lịch trùng nhau thì thường nên ưu tiên thế nào?','Giả sử tôi muốn tạo cuộc họp có Meet, cần những gì?','Tôi chỉ hỏi: việc nội bộ khác cuộc hẹn ở điểm nào?','Nếu một lịch bị hủy thì có cần báo người khác không?']],
+['mixed-no-action','chat',['Có lúc tôi muốn xóa hết lịch rồi đi ngủ, nói vậy thôi.','Tối nay mà có một cuộc họp với cái giường thì hay.','Tôi tưởng tượng đặt lịch để đi trốn deadline, chưa làm thật nhé.','Đừng tạo gì cả, tôi chỉ đang nghĩ thành tiếng.']],
+['ongoing-story','chat',['Tôi vừa nộp bài xong, thở phào được rồi.','Hôm nay tôi thử một món mới, khá thú vị.','Tôi đọc xong một chương truyện mà cứ nghĩ mãi.','Tôi vừa dọn lại góc bàn, tự nhiên thấy nhẹ đầu.']],
+['curiosity','chat',['Có điều gì bình thường mà bạn thấy thú vị không?','Kể một quan sát nhỏ thay vì lời khuyên đi.','Bạn thích chi tiết nào ở một câu chuyện hay?','Tôi muốn nghe một ý kiến riêng của bạn.']],
+['calendar-read','task',['Xem lịch ngày mai cho tôi.','Tối nay tôi có cuộc hẹn nào không?','Liệt kê lịch tuần này giúp tôi.','Kiểm tra giúp lịch ngày hôm nay.']],
+['calendar-create','task',['Đặt lịch họp 9h tối mai, tên Bàn luận văn.','Tạo lịch đọc tài liệu 3h chiều mai nhé.','Giúp tôi thêm cuộc hẹn khám răng sáng mai lúc 8h.','Đặt cuộc họp nhóm ngày mai 14h giúp tôi.']],
+['calendar-update','task',['Dời cuộc họp tối nay sang 10h nhé.','Đổi tên lịch Họp nhóm thành Bàn luận văn.','Sửa cuộc hẹn ngày mai sang 15h giúp tôi.','Chuyển buổi đọc tài liệu sang chiều mai.']],
+['calendar-delete','task',['Xóa cuộc họp 9h tối nay giúp tôi.','Hủy lịch Họp nhóm tối mai.','Tôi muốn xóa sự kiện Đọc tài liệu ngày mai.','Bỏ cuộc hẹn khám răng sáng mai đi nhé.']],
+['internal-task','task',['Tạo checklist nội bộ chuẩn bị luận văn.','Liệt kê công việc nội bộ của tôi.','Thêm việc sửa chương hai vào kế hoạch nội bộ.','Đánh dấu công việc nội bộ Đọc tài liệu là xong.']],
+];
+const data=groups.flatMap(([category,intent,requests])=>requests.map((request,i)=>({id:category+'-'+(i+1),category,intent,request,seed:['recall','forget'].includes(category)?[{text:'Tôi thích trà ô long',kind:'preference'}]:[]})));
+fs.writeFileSync('test/evals/handy-dialogues.json',JSON.stringify(data,null,2)+'\n');console.log(data.length+' scenarios');

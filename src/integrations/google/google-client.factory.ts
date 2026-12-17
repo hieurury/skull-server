@@ -3,7 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { OAuth2Client } from 'google-auth-library';
 export const GOOGLE_CAPABILITIES = {
   drive: 'https://www.googleapis.com/auth/drive.file',
+  gmail_read: 'https://www.googleapis.com/auth/gmail.readonly',
+  gmail_send: 'https://www.googleapis.com/auth/gmail.send',
   calendar: 'https://www.googleapis.com/auth/calendar.events',
+  calendar_readonly: 'https://www.googleapis.com/auth/calendar.events.readonly',
 } as const;
 export type GoogleCapability = keyof typeof GOOGLE_CAPABILITIES;
 @Injectable()

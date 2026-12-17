@@ -1,3 +1,4 @@
+import { AdminModule } from './admin/admin.module';
 import { TelegramModule } from './telegram/telegram.module';
 import { WorkspacesModule } from './workspaces/workspaces.module';
 import { GoogleModule } from './integrations/google/google.module';
@@ -27,6 +28,7 @@ import { TasksModule } from './tasks/tasks.module';
     WorkspacesModule,
     GoogleModule,
     TelegramModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -1,0 +1,32 @@
+[
+  {
+    "name": "hello",
+    "note": "A calm, understated greeting, neutral small mouth.",
+    "source": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-d11125f3-28d0-4929-9a5b-286853c329bf.png"
+  },
+  {
+    "name": "done",
+    "note": "Quiet confidence on completing work; no broad grin.",
+    "source": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-eddb69f5-924c-4467-ba2d-36a46a934a44.png"
+  },
+  {
+    "name": "working",
+    "note": "Focused and composed, not angry or furrowed.",
+    "source": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-59806d44-5e35-4e2f-9c4a-46353500140f.png"
+  },
+  {
+    "name": "reminder",
+    "note": "Matter-of-fact gentle reminder; closed neutral mouth.",
+    "source": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-a0c0f57b-260e-473a-a75b-8c239a4c0c8d.png"
+  },
+  {
+    "name": "confused",
+    "note": "Skeptical and thoughtful, one eyebrow slightly lifted, not anxious or sad.",
+    "source": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-2684cc5d-343d-4976-a657-d53e6532c232.png"
+  },
+  {
+    "name": "thanks",
+    "note": "Restrained gratitude, eyes softly half open, the faintest small smile rather than a beaming closed-eye grin.",
+    "source": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-8b782e34-4ea1-49ea-bc8c-819d4afdc95a.png"
+  }
+]

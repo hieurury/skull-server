@@ -352,3 +352,208 @@ it('passes server-owned conversation history to delegated specialists', async ()
   );
   expect(run.mock.calls[0][1]).toEqual(history);
 });
+
+it('keeps private Skull chats on Skull instead of delegating to another character', async () => {
+  const model = new ScriptedModel([reply('Tôi là Skull.')]);
+  jest
+    .spyOn(require('./agents/base/gemini-model'), 'geminiModel')
+    .mockReturnValue(model);
+  const administrator = jest.spyOn(administratorAgent, 'streamRun');
+  const events = await collect(
+    new AppService().streamAgent(
+      'Hãy đóng vai Handy',
+      [],
+      {
+        userId: 'trusted-user',
+        accountId: 'trusted-account',
+        permission_level: 1,
+      },
+      undefined,
+      {
+        character: 'skull',
+        directory: { handy: 'https://t.me/actual_handy_bot' },
+      },
+    ),
+  );
+  expect(administrator).not.toHaveBeenCalled();
+  expect(
+    events
+      .filter((e) => e.type === 'chunk')
+      .map((e) => e.content)
+      .join(''),
+  ).toBe('Tôi là Skull.');
+  expect(events.some((e) => e.type === 'tokens')).toBe(true);
+  expect(JSON.stringify(model.inputs[0][0].content)).toContain(
+    'Bạn chỉ là Skull',
+  );
+  expect(JSON.stringify(model.inputs[0][0].content)).toContain(
+    'https://t.me/actual_handy_bot',
+  );
+});
+
+it.each(['handy', 'spirit', 'keeper'])(
+  'runs the fixed %s private character without administrator delegation',
+  async (character) => {
+    const model = new ScriptedModel([reply('Private reply')]);
+    jest
+      .spyOn(require('./agents/base/gemini-model'), 'geminiModel')
+      .mockReturnValue(model);
+    const administrator = jest.spyOn(administratorAgent, 'streamRun');
+    const events = await collect(
+      new AppService().streamAgent(
+        'hello',
+        [],
+        { userId: 'owner', accountId: 'account', permission_level: 1 },
+        undefined,
+        { character, directory: {} },
+      ),
+    );
+    expect(administrator).not.toHaveBeenCalled();
+    expect(
+      events
+        .filter((e) => e.type === 'chunk')
+        .map((e) => e.content)
+        .join(''),
+    ).toBe('Private reply');
+    expect(
+      events
+        .filter((e) => e.type === 'chunk')
+        .every((e) => e.agentName === character),
+    ).toBe(true);
+    expect(JSON.stringify(model.inputs[0][0].content)).toContain(
+      'Bạn chỉ là ' + character[0].toUpperCase() + character.slice(1),
+    );
+  },
+);
+
+it('streams a trusted Google preview while keeping the write pending', async () => {
+  const { GoogleBotTools } = require('./integrations/google/google-bot-tools');
+  const model = new ScriptedModel([
+    new AIMessage({
+      content: '',
+      tool_calls: [
+        {
+          id: 'prepare',
+          name: 'gmail_prepare_send',
+          args: { to: ['a@example.com'], subject: 'Title', body: 'Hello' },
+        },
+      ],
+    }),
+    reply('Chờ bạn xác nhận.'),
+  ]);
+  jest
+    .spyOn(require('./agents/base/gemini-model'), 'geminiModel')
+    .mockReturnValue(model);
+  const workspace = {
+    prepare: jest.fn().mockResolvedValue({
+      confirmation: 'x'.repeat(43),
+      preview: {
+        operation: 'gmail.send',
+        data: { to: ['a@example.com'], subject: 'Title', body: 'Hello' },
+      },
+    }),
+    confirm: jest.fn(),
+  };
+  const runtime = new GoogleBotTools(
+    {
+      list: jest.fn().mockResolvedValue({
+        connections: [{ _id: 'connection', status: 'connected' }],
+      }),
+    },
+    workspace,
+  );
+  const events = await collect(
+    new AppService(runtime).streamAgent(
+      'Soạn thư',
+      [],
+      { userId: 'owner', accountId: 'account', permission_level: 1 },
+      undefined,
+      { character: 'skull', directory: {} },
+    ),
+  );
+  expect(workspace.prepare).toHaveBeenCalledTimes(1);
+  expect(workspace.confirm).not.toHaveBeenCalled();
+  expect(events.find((e) => e.type === 'info')?.content).toContain(
+    '/confirm ' + 'x'.repeat(43),
+  );
+  expect(events.find((e) => e.type === 'info')?.content).toContain(
+    'a@example.com',
+  );
+});
+
+it('does not expose internal task tools for a Calendar appointment even with old internal-task history', async () => {
+  const model = new ScriptedModel([reply('Cuộc họp kết thúc lúc mấy giờ?')]);
+  jest
+    .spyOn(require('./agents/base/gemini-model'), 'geminiModel')
+    .mockReturnValue(model);
+  const bind = jest.spyOn(model, 'bindTools');
+  await collect(
+    new AppService().streamAgent(
+      'đặt lịch hẹn họp nhóm luận vào 9h tối nay nhé',
+      [{ role: 'assistant', content: 'Đã tạo công việc nội bộ.' }],
+      { userId: 'owner', accountId: 'account', permission_level: 1 },
+      undefined,
+      { character: 'handy', directory: {} },
+    ),
+  );
+  const serialized = JSON.stringify(bind.mock.calls);
+  expect(serialized).not.toContain('create_task');
+  expect(serialized).not.toContain('create_plan');
+  expect(JSON.stringify(model.inputs[0][0].content)).toContain(
+    'GOOGLE CALENDAR',
+  );
+});
+it('keeps direct Handy work on the tool path while carrying only scoped conversation context', async () => {
+  const model = new ScriptedModel([reply('Task reply')]);
+  jest
+    .spyOn(require('./agents/base/gemini-model'), 'geminiModel')
+    .mockReturnValue(model);
+  const google: any = { forCharacter: jest.fn(() => []) };
+  const mind: any = {
+    enabled: () => true,
+    respond: jest.fn(),
+    taskContext: jest.fn(async () => 'Scoped conversation context'),
+  };
+  const events = await collect(
+    new AppService(google, mind).streamAgent(
+      'Xem lịch ngày mai',
+      [],
+      { accountId: 'account', userId: 'owner', permission_level: 1 },
+      undefined,
+      { character: 'handy', directory: {} },
+    ),
+  );
+  expect(mind.respond).not.toHaveBeenCalled();
+  expect(google.forCharacter).toHaveBeenCalledWith(
+    'handy',
+    'Xem lịch ngày mai',
+  );
+  expect(JSON.stringify(model.inputs[0][0].content)).toContain(
+    'Scoped conversation context',
+  );
+  expect(events.some((e) => e.type === 'chunk')).toBe(true);
+});
+it('moves an implicit genuine request from the conversation decision to the existing authorized Handy agent', async () => {
+  const model = new ScriptedModel([reply('Task reply')]);
+  jest
+    .spyOn(require('./agents/base/gemini-model'), 'geminiModel')
+    .mockReturnValue(model);
+  const google: any = { forCharacter: jest.fn(() => []) };
+  const mind: any = {
+    enabled: () => true,
+    respond: jest.fn(async () => ({ packet: { intent: 'task' }, tokens: 5 })),
+    taskContext: jest.fn(async () => ''),
+  };
+  const events = await collect(
+    new AppService(google, mind).streamAgent(
+      'Ngày kia tôi có khoảng nào rảnh?',
+      [],
+      { accountId: 'account', userId: 'owner', permission_level: 1 },
+      undefined,
+      { character: 'handy', directory: {} },
+    ),
+  );
+  expect(mind.respond).toHaveBeenCalledTimes(1);
+  expect(google.forCharacter).toHaveBeenCalledTimes(1);
+  expect(events.some((e) => e.type === 'tokens' && e.tokens === 5)).toBe(true);
+});

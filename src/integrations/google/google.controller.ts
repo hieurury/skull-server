@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+import { googleConnectPage } from './connect-page';
 import {
   Body,
   Controller,
@@ -19,6 +21,18 @@ const COOKIE_PATH = '/integrations/google/callback';
 @Controller('integrations/google')
 export class GoogleController {
   constructor(private readonly service: GoogleService) {}
+  @Get('connect')
+  connectPage(@Res() res: any, @Query('result') result?: string) {
+    const nonce = randomBytes(24).toString('base64');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader(
+      'Content-Security-Policy',
+      `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
+    );
+    return res.type('html').send(googleConnectPage(nonce, result));
+  }
   @Get()
   @UseGuards(AuthGuard)
   list(@Req() req: any) {
@@ -62,7 +76,27 @@ export class GoogleController {
       .find((v: string) => v.startsWith(`${COOKIE}=`))
       ?.slice(COOKIE.length + 1);
     res.clearCookie(COOKIE, { path: COOKIE_PATH });
-    return this.service.callback(query, state);
+    const browser =
+      typeof req.headers.accept === 'string' &&
+      req.headers.accept.includes('text/html');
+    try {
+      const result = await this.service.callback(query, state);
+      if (browser)
+        return res.redirect(
+          303,
+          '/integrations/google/connect?result=connected',
+        );
+      return result;
+    } catch (error: any) {
+      if (!browser) throw error;
+      const result =
+        error.getStatus?.() === 409
+          ? 'account_changed'
+          : error.getStatus?.() === 403
+            ? 'denied'
+            : 'failed';
+      return res.redirect(303, '/integrations/google/connect?result=' + result);
+    }
   }
   @Delete(':id')
   @UseGuards(AuthGuard)

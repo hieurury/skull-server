@@ -26,6 +26,9 @@ function setup() {
     username: () => 'hieurury_skull_bot',
     send: jest.fn(),
     typing: jest.fn().mockResolvedValue({}),
+    answerCallback: jest.fn().mockResolvedValue({}),
+    clearButtons: jest.fn().mockResolvedValue({}),
+    sendConfirmation: jest.fn().mockResolvedValue({}),
   };
   const link: any = {
     _id: id,
@@ -35,6 +38,14 @@ function setup() {
   };
   const links = {
     resolve: jest.fn().mockResolvedValue(link),
+    botDirectory: jest
+      .fn()
+      .mockReturnValue({ handy: 'https://t.me/hieurury_handy_bot' }),
+    connectionPageUrl: jest
+      .fn()
+      .mockReturnValue(
+        'https://example.test/integrations/google/connect?telegramUserId=123',
+      ),
     consume: jest.fn(),
     unlink: jest.fn(),
     reset: jest.fn(),
@@ -59,14 +70,45 @@ function setup() {
       yield { type: 'end' };
     }),
   };
+  const googleTools = {
+    forCharacter: jest.fn(),
+    cancel: jest.fn().mockResolvedValue(undefined),
+    confirm: jest.fn().mockResolvedValue({
+      success: true,
+      operation: 'gmail.send',
+      result: { id: 'mail-id' },
+    }),
+  };
+  const conversations = {
+    updateOne: jest.fn(() => query({})),
+    findOne: jest.fn(() => query(null)),
+    findOneAndUpdate: jest.fn(() => query({})),
+    deleteOne: jest.fn(() => query({})),
+    deleteMany: jest.fn(() => query({})),
+  };
   const service = new TelegramChatService(
     receipts as any,
     links as any,
     api as any,
     users as any,
     agents as any,
+    undefined,
+    undefined,
+    conversations as any,
+    googleTools as any,
   );
-  return { api, link, links, receipts, users, user, agents, service };
+  return {
+    api,
+    link,
+    links,
+    receipts,
+    users,
+    user,
+    agents,
+    conversations,
+    googleTools,
+    service,
+  };
 }
 afterEach(() => jest.restoreAllMocks());
 it('ignores groups and forged private sender identity without accessing user data', async () => {
@@ -110,6 +152,10 @@ it('uses fresh database identity, prior history and quota for a real chat', asyn
     t.link.history,
     expect.objectContaining({ accountId: id, userId: id, permission_level: 1 }),
     expect.any(AbortSignal),
+    {
+      character: 'skull',
+      directory: { handy: 'https://t.me/hieurury_handy_bot' },
+    },
   );
   expect(t.users.usageModel.findOneAndUpdate).toHaveBeenCalled();
   expect(t.users.addUsage).toHaveBeenCalledWith(id, -7, 0);
@@ -204,6 +250,7 @@ it('sanitizes token-bearing fetch failures', async () => {
 
 function linksSetup() {
   const links = {
+    updateOne: jest.fn(() => query({})),
     findOne: jest.fn(() => query(null)),
     findOneAndUpdate: jest.fn(() => query({ active: true, accountId: id })),
     updateOne: jest.fn(() => query({})),
@@ -221,6 +268,7 @@ function linksSetup() {
   };
   const api = { botId: () => '42', username: () => 'hieurury_skull_bot' };
   const config = new ConfigService({
+    GOOGLE_REDIRECT_URI: 'https://example.test/integrations/google/callback',
     TELEGRAM_OWNER_ID: '123',
     TELEGRAM_OWNER_USERNAME: 'owner',
   });
@@ -321,6 +369,9 @@ it('wires Telegram services with polling disabled and no bot token', async () =>
     ],
   });
   for (const name of [
+    'MailJob',
+    'RecoveryLimit',
+    'PasswordRecovery',
     'Account',
     'User',
     'Usage',
@@ -329,9 +380,578 @@ it('wires Telegram services with polling disabled and no bot token', async () =>
     'TelegramLinkCode',
     'TelegramReceipt',
     'TelegramCursor',
+    'GoogleConnection',
+    'GoogleOAuthState',
+    'GoogleAction',
+    'TelegramConversation',
+    'TelegramInbox',
+    'HandyMemory',
   ])
     builder.overrideProvider(getModelToken(name)).useValue({});
+  builder.overrideProvider(require('../mail/mail.service').MailService).useValue({ configured: () => false });
   const module = await builder.compile();
   await module.init();
   await module.close();
+});
+
+it('offers a sender-bound login URL without invoking AI', async () => {
+  const t = setup();
+  await t.service.handle(update('/connect'), signal());
+  expect(t.links.connectionPageUrl).toHaveBeenCalledWith('123');
+  expect(t.api.send.mock.calls[0][1]).toContain('telegramUserId=123');
+  expect(t.agents.streamAgent).not.toHaveBeenCalled();
+});
+it('consumes Telegram start links with the actual private sender ID', async () => {
+  const t = setup();
+  await t.service.handle(update('/start link_' + 'x'.repeat(32)), signal());
+  expect(t.links.consume).toHaveBeenCalledWith('123', 'x'.repeat(32));
+  expect(t.agents.streamAgent).not.toHaveBeenCalled();
+});
+it('builds login URLs from server configuration and validates Telegram IDs', () => {
+  const t = linksSetup();
+  expect(t.service.connectionPageUrl('123')).toBe(
+    'https://example.test/integrations/google/connect?telegramUserId=123',
+  );
+  expect(() => t.service.connectionPageUrl('123&redirect=evil')).toThrow();
+});
+it('serves a syntactically valid login and Telegram linking script', () => {
+  const { googleConnectPage } = require('../integrations/google/connect-page');
+  const script = googleConnectPage('test').match(
+    /<script nonce="test">([\s\S]*?)<\/script>/,
+  )[1];
+  expect(() => new Function(script)).not.toThrow();
+});
+
+it.each(['handy đâu nhỉ?', 'tìm Handy', 'link handy', 'đặt lịch họp sáng mai'])(
+  'returns the configured Handy link without impersonating or invoking AI: %s',
+  async (text) => {
+    const t = setup();
+    await t.service.handle(update(text), signal());
+    expect(t.api.send.mock.calls[0][1]).toContain(
+      'https://t.me/hieurury_handy_bot',
+    );
+    expect(t.agents.streamAgent).not.toHaveBeenCalled();
+    expect(t.users.usageModel.findOneAndUpdate).not.toHaveBeenCalled();
+  },
+);
+it('never invents a handoff URL if a character bot is not configured', async () => {
+  const t = setup();
+  t.links.botDirectory.mockReturnValue({});
+  await t.service.handle(update('handy đâu nhỉ?'), signal());
+  expect(t.api.send.mock.calls[0][1]).toContain('chưa được cấu hình');
+  expect(t.api.send.mock.calls[0][1]).not.toContain('https://');
+});
+
+it.each(['handy', 'spirit', 'keeper'])(
+  'replies to private /start using the actual %s bot',
+  async (character) => {
+    const t = setup();
+    const api = { ...t.api, botId: () => '43', send: jest.fn() };
+    await t.service.handle(update('/start'), signal(), {
+      api: api as any,
+      character,
+    });
+    expect(api.send.mock.calls[0][1]).toContain(
+      character === 'handy'
+        ? 'Tôi là Handy'
+        : character[0].toUpperCase() + character.slice(1) + ' Assistant',
+    );
+    expect(t.receipts.create).toHaveBeenCalledWith(
+      expect.objectContaining({ botId: '43' }),
+    );
+    expect(t.api.send).not.toHaveBeenCalled();
+    expect(t.agents.streamAgent).not.toHaveBeenCalled();
+  },
+);
+it('uses Handy identity and isolated owner-bound history in a private conversation', async () => {
+  const t = setup();
+  const api = { ...t.api, botId: () => '43', send: jest.fn() };
+  t.conversations.findOne.mockReturnValue(
+    query({
+      accountId: 'old-owner',
+      history: [{ role: 'user', content: 'private data' }],
+    }),
+  );
+  await t.service.handle(update('hello'), signal(), {
+    api: api as any,
+    character: 'handy',
+  });
+  expect(t.agents.streamAgent).toHaveBeenCalledWith(
+    'hello',
+    [],
+    expect.objectContaining({ accountId: id }),
+    expect.any(AbortSignal),
+    expect.objectContaining({ character: 'handy' }),
+  );
+  expect(api.send.mock.calls[0][1]).toBe('Hello from Gemini');
+  expect(t.links.remember).not.toHaveBeenCalled();
+  expect(t.conversations.findOneAndUpdate).toHaveBeenCalledWith(
+    { botId: '43', chatId: '123', telegramUserId: '123' },
+    expect.objectContaining({
+      $set: expect.objectContaining({ accountId: id }),
+    }),
+    { upsert: true },
+  );
+});
+it('resets only the selected character conversation', async () => {
+  const t = setup();
+  const api = { ...t.api, botId: () => '43', send: jest.fn() };
+  await t.service.handle(update('/new'), signal(), {
+    api: api as any,
+    character: 'handy',
+  });
+  expect(t.conversations.deleteOne).toHaveBeenCalledWith({
+    botId: '43',
+    chatId: '123',
+    telegramUserId: '123',
+  });
+  expect(t.links.reset).not.toHaveBeenCalled();
+});
+it('dispatches character polling updates to the private-aware chat handler', async () => {
+  const { TelegramFleet } = require('./telegram-fleet');
+  jest
+    .spyOn(TelegramPoller.prototype, 'onModuleInit')
+    .mockResolvedValue(undefined);
+  jest
+    .spyOn(TelegramPoller.prototype, 'onModuleDestroy')
+    .mockResolvedValue(undefined);
+  const values: Record<string, string> = {
+    TELEGRAM_ENABLED: 'true',
+    TELEGRAM_BOT_TOKEN: '42:' + 'm'.repeat(24),
+    TELEGRAM_BOT_USERNAME: 'main_bot',
+    TELEGRAM_HANDY_BOT_TOKEN: '43:' + 'h'.repeat(24),
+    TELEGRAM_HANDY_BOT_USERNAME: 'handy_bot',
+  };
+  const config = { get: (key: string) => values[key] };
+  const model = { init: jest.fn() };
+  const chat = { handle: jest.fn() };
+  const fleet = new TelegramFleet(config, chat, model, model, model);
+  await fleet.onModuleInit();
+  await (fleet as any).workers[0].chat.handle(update('/start'), signal());
+  expect(chat.handle).toHaveBeenCalledWith(
+    expect.objectContaining({
+      message: expect.objectContaining({ text: '/start' }),
+    }),
+    expect.any(AbortSignal),
+    expect.objectContaining({
+      character: 'handy',
+      api: expect.any(TelegramApi),
+    }),
+  );
+  await fleet.onModuleDestroy();
+});
+
+it('confirms a Google action using trusted owner and receiving bot without invoking AI', async () => {
+  const t = setup();
+  await t.service.handle(update('/confirm ' + 'x'.repeat(43)), signal());
+  expect(t.googleTools.confirm).toHaveBeenCalledWith(
+    expect.objectContaining({ userId: id, accountId: id }),
+    'skull',
+    'x'.repeat(43),
+  );
+  expect(t.agents.streamAgent).not.toHaveBeenCalled();
+  expect(t.api.send.mock.calls[0][1]).toContain('Đã gửi email');
+});
+it('routes email requests away from Handy to Skull and lists bot-specific tools', async () => {
+  const t = setup();
+  t.links.botDirectory.mockReturnValue({
+    skull: 'https://t.me/skull_bot',
+  } as any);
+  const api = { ...t.api, botId: () => '43', send: jest.fn() };
+  await t.service.handle(update('gửi mail giúp tôi'), signal(), {
+    api: api as any,
+    character: 'handy',
+  });
+  expect(api.send.mock.calls[0][1]).toContain('https://t.me/skull_bot');
+  await t.service.handle(update('/tools'), signal(), {
+    api: api as any,
+    character: 'handy',
+  });
+  expect(api.send.mock.calls[1][1]).toContain('xem, đặt, đổi hoặc xóa lịch');
+  expect(api.send.mock.calls[1][1]).not.toContain('calendar_prepare_event');
+  expect(api.send.mock.calls[1][1]).not.toContain('gmail_prepare_send');
+});
+it('delivers backend previews separately from model text', async () => {
+  const t = setup();
+  t.agents.streamAgent.mockImplementation(async function* () {
+    yield { type: 'info', content: 'EXACT PREVIEW /confirm code' } as any;
+    yield { type: 'chunk', content: 'Đang chờ xác nhận.' };
+  });
+  await t.service.handle(update('hello'), signal());
+  expect(t.api.send.mock.calls.map((c) => c[1])).toEqual([
+    'EXACT PREVIEW /confirm code',
+  ]);
+});
+
+it('handles the reported appointment directly without model clarification and uses the trusted owner', async () => {
+  jest.useFakeTimers({ now: new Date('2026-11-06T05:30:00Z') });
+  try {
+    const t = setup();
+    const invoke = jest.fn().mockResolvedValue(
+      JSON.stringify({
+        success: true,
+        operation: 'calendar.create',
+        result: {
+          id: 'actual-event',
+          url: 'https://calendar.google.com/event?eid=actual',
+        },
+      }),
+    );
+    t.googleTools.forCharacter.mockReturnValue([
+      { name: 'calendar_prepare_event', invoke },
+    ]);
+    const api = { ...t.api, botId: () => '43', send: jest.fn() };
+    await t.service.handle(update('tạo lịch họp vào 4h chiều nay'), signal(), {
+      api: api as any,
+      character: 'handy',
+    });
+    expect(invoke).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Họp',
+        start: '2026-11-06T16:00:00+07:00',
+        end: '2026-11-06T10:00:00.000Z',
+        attendees: [],
+        meet: false,
+      }),
+      expect.objectContaining({
+        configurable: {
+          principal: expect.objectContaining({ accountId: id, userId: id }),
+        },
+      }),
+    );
+    expect(t.agents.streamAgent).not.toHaveBeenCalled();
+    expect(api.send.mock.calls[0][1]).toContain('HANDY · ĐÃ TẠO');
+    expect(api.send.mock.calls[0][1]).toContain(
+      'https://calendar.google.com/event?eid=actual',
+    );
+  } finally {
+    jest.useRealTimers();
+  }
+});
+it('reports a direct Calendar failure without silently creating internal tasks or claiming success', async () => {
+  jest.useFakeTimers({ now: new Date('2026-11-06T05:30:00Z') });
+  try {
+    const t = setup();
+    t.googleTools.forCharacter.mockReturnValue([
+      {
+        name: 'calendar_prepare_event',
+        invoke: jest.fn().mockResolvedValue(
+          JSON.stringify({
+            success: false,
+            error: 'Google capability not connected',
+          }),
+        ),
+      },
+    ]);
+    const api = { ...t.api, botId: () => '43', send: jest.fn() };
+    await t.service.handle(update('tạo lịch họp vào 4h chiều nay'), signal(), {
+      api: api as any,
+      character: 'handy',
+    });
+    expect(t.agents.streamAgent).not.toHaveBeenCalled();
+    expect(api.send.mock.calls[0][1]).toContain('Nhấn /connect');
+    expect(api.send.mock.calls[0][1]).not.toContain('Đã tạo');
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('sends only the final operation result instead of intermediate lookup cards', async () => {
+  const t = setup();
+  t.agents.streamAgent.mockImplementation(async function* () {
+    yield {
+      type: 'receipt',
+      resultKind: 'data',
+      content: '`▣ HANDY · LỊCH NGÀY`\nIntermediate lookup',
+    } as any;
+    yield {
+      type: 'receipt',
+      resultKind: 'write',
+      content: '`▣ HANDY · ĐÃ SỬA`\nFinal event',
+    } as any;
+    yield { type: 'chunk', content: 'Model duplicate prose' };
+  });
+  await t.service.handle(update('hello'), signal());
+  expect(t.api.send.mock.calls.map((x) => x[1])).toEqual([
+    '`▣ HANDY · ĐÃ SỬA`\nFinal event',
+  ]);
+});
+
+it('delivers a Handy social sticker without duplicate text and remembers the cooldown', async () => {
+  const t = setup();
+  t.agents.streamAgent.mockImplementation(async function* () {
+    yield {
+      type: 'emotion',
+      expression: {
+        emotion: 'polite',
+        delivery: 'sticker',
+        sticker: 'hello',
+        layout: 'chat',
+      },
+    } as any;
+    yield { type: 'chunk', content: 'Ừ, tôi đây.' };
+  });
+  const api = {
+    ...t.api,
+    sendHandySticker: jest.fn().mockResolvedValue(undefined),
+  };
+  await t.service.handle(update('Chào Handy'), signal(), {
+    api: api as any,
+    character: 'handy',
+  });
+  expect(api.sendHandySticker).toHaveBeenCalledWith(
+    123,
+    'hello',
+    expect.anything(),
+  );
+  expect(api.send).not.toHaveBeenCalled();
+  expect(t.conversations.findOneAndUpdate).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({
+      $set: expect.objectContaining({
+        mood: 'polite',
+        lastStickerAt: expect.any(Date),
+      }),
+    }),
+    expect.anything(),
+  );
+});
+it('falls back to the full answer if a social sticker cannot be sent', async () => {
+  const t = setup();
+  t.agents.streamAgent.mockImplementation(async function* () {
+    yield {
+      type: 'emotion',
+      expression: {
+        emotion: 'polite',
+        delivery: 'sticker',
+        sticker: 'hello',
+        layout: 'chat',
+      },
+    } as any;
+    yield { type: 'chunk', content: 'Ừ, tôi đây.' };
+  });
+  const api = {
+    ...t.api,
+    sendHandySticker: jest.fn().mockRejectedValue(new Error('unavailable')),
+  };
+  await t.service.handle(update('Chào Handy'), signal(), {
+    api: api as any,
+    character: 'handy',
+  });
+  expect(api.send).toHaveBeenCalledWith(123, 'Ừ, tôi đây.', expect.anything());
+});
+it('discards model drafts before tool calls and preserves real results if the provider later fails', async () => {
+  const t = setup();
+  t.agents.streamAgent.mockImplementation(async function* () {
+    yield { type: 'chunk', content: 'Draft that should not be repeated' };
+    yield { type: 'answer_start', content: '' } as any;
+    yield { type: 'chunk', content: 'Final concise reply' };
+  });
+  await t.service.handle(update('Một câu hỏi bình thường'), signal(), {
+    api: t.api as any,
+    character: 'handy',
+  });
+  expect(t.api.send.mock.calls[0][1]).toBe('Final concise reply');
+  t.api.send.mockClear();
+  t.agents.streamAgent.mockImplementation(async function* () {
+    yield {
+      type: 'receipt',
+      resultKind: 'write',
+      content: '`▣ HANDY · ĐÃ TẠO`\nActual event',
+    } as any;
+    yield { type: 'error', content: 'Provider quota' } as any;
+  });
+  await t.service.handle(update('Tạo sự kiện khác'), signal(), {
+    api: t.api as any,
+    character: 'handy',
+  });
+  expect(t.api.send.mock.calls[0][1]).toContain('Actual event');
+  expect(t.api.send).toHaveBeenCalledTimes(1);
+});
+
+const confirmationCode = 'x'.repeat(43);
+function waiting(t: ReturnType<typeof setup>, expires = Date.now() + 600000) {
+  t.conversations.findOne.mockImplementation(() =>
+    query({
+      accountId: id,
+      pendingAction: {
+        confirmation: confirmationCode,
+        expiresAt: new Date(expires),
+      },
+      history: [],
+    }),
+  );
+}
+it('confirms naturally only the pending Handy action, with trusted owner and without AI', async () => {
+  const t = setup();
+  waiting(t);
+  await t.service.handle(update('đồng ý'), signal(), {
+    api: t.api as any,
+    character: 'handy',
+  });
+  expect(t.googleTools.confirm).toHaveBeenCalledWith(
+    expect.objectContaining({ accountId: id }),
+    'handy',
+    confirmationCode,
+  );
+  expect(t.agents.streamAgent).not.toHaveBeenCalled();
+  expect(t.conversations.findOne).toHaveBeenCalledWith(
+    expect.objectContaining({ accountId: id, telegramUserId: '123' }),
+  );
+});
+it('cancels the action without confirming or calling the model', async () => {
+  const t = setup();
+  waiting(t);
+  await t.service.handle(update('không xóa'), signal(), {
+    api: t.api as any,
+    character: 'handy',
+  });
+  expect(t.googleTools.cancel).toHaveBeenCalledWith(
+    expect.anything(),
+    'handy',
+    confirmationCode,
+  );
+  expect(t.googleTools.confirm).not.toHaveBeenCalled();
+  expect(t.agents.streamAgent).not.toHaveBeenCalled();
+});
+it('accepts a private confirmation button and removes its keyboard', async () => {
+  const t = setup();
+  waiting(t);
+  await t.service.handle(
+    {
+      update_id: 10,
+      callback_query: {
+        id: 'callback',
+        data: 'hc:' + confirmationCode,
+        from: { id: 123 },
+        message: { message_id: 99, chat: { id: 123, type: 'private' } },
+      },
+    },
+    signal(),
+    { api: t.api as any, character: 'handy' },
+  );
+  expect(t.googleTools.confirm).toHaveBeenCalledTimes(1);
+  expect(t.api.clearButtons).toHaveBeenCalledWith(123, 99, expect.anything());
+});
+it('ignores a button pressed by a different sender or in a group', async () => {
+  const t = setup();
+  waiting(t);
+  await t.service.handle(
+    {
+      update_id: 10,
+      callback_query: {
+        id: 'callback',
+        data: 'hc:' + confirmationCode,
+        from: { id: 456 },
+        message: { message_id: 99, chat: { id: 123, type: 'private' } },
+      },
+    },
+    signal(),
+    { api: t.api as any, character: 'handy' },
+  );
+  expect(t.googleTools.confirm).not.toHaveBeenCalled();
+});
+it('does not execute an expired or superseded button', async () => {
+  const t = setup();
+  waiting(t, Date.now() - 1000);
+  await t.service.handle(
+    {
+      update_id: 10,
+      callback_query: {
+        id: 'callback',
+        data: 'hc:' + confirmationCode,
+        from: { id: 123 },
+        message: { message_id: 99, chat: { id: 123, type: 'private' } },
+      },
+    },
+    signal(),
+    { api: t.api as any, character: 'handy' },
+  );
+  expect(t.googleTools.confirm).not.toHaveBeenCalled();
+  expect(t.api.send.mock.calls[0][1]).toContain('hết hạn');
+});
+it('does not treat an ordinary okay as permission when nothing is pending', async () => {
+  const t = setup();
+  await t.service.handle(update('ok'), signal(), {
+    api: t.api as any,
+    character: 'handy',
+  });
+  expect(t.googleTools.confirm).not.toHaveBeenCalled();
+});
+it('shows Handy confirmations with buttons, never a copyable secret code', async () => {
+  const t = setup();
+  t.agents.streamAgent.mockImplementation(async function* () {
+    yield {
+      type: 'info',
+      content:
+        '▣ HANDY · CHỜ XÁC NHẬN\nXóa · Họp\n21:00–22:00\n/confirm ' +
+        confirmationCode,
+      confirmation: confirmationCode,
+    } as any;
+  });
+  await t.service.handle(update('xóa lịch họp tối nay'), signal(), {
+    api: t.api as any,
+    character: 'handy',
+  });
+  expect(t.api.sendConfirmation).toHaveBeenCalledWith(
+    123,
+    expect.stringContaining('Xóa cuộc hẹn này nhé?'),
+    confirmationCode,
+    expect.anything(),
+  );
+  expect(t.api.sendConfirmation.mock.calls[0][1]).not.toContain('/confirm');
+});
+it('removes the old buttons when an action is confirmed with words', async () => {
+  const t = setup();
+  t.conversations.findOne.mockImplementation(() =>
+    query({
+      accountId: id,
+      pendingAction: {
+        confirmation: confirmationCode,
+        expiresAt: new Date(Date.now() + 600000),
+        messageId: 88,
+      },
+      history: [],
+    }),
+  );
+  await t.service.handle(update('đồng ý, xóa đi'), signal(), {
+    api: t.api as any,
+    character: 'handy',
+  });
+  expect(t.googleTools.confirm).toHaveBeenCalledTimes(1);
+  expect(t.api.clearButtons).toHaveBeenCalledWith(123, 88, expect.anything());
+});
+it('does not reinsert the forgotten topic via the forget command in recent history', async () => {
+  const t = setup();
+  t.conversations.findOne.mockImplementation(() =>
+    query({
+      accountId: id,
+      history: [{ role: 'user', content: 'Tôi thích cà phê đen' }],
+    }),
+  );
+  t.agents.streamAgent.mockImplementation(async function* () {
+    yield { type: 'memory_state', content: '', clearHistory: true } as any;
+    yield { type: 'chunk', content: 'Ừ, tôi đã quên rồi.' };
+  });
+  await t.service.handle(update('Quên chuyện cà phê đen đi'), signal(), {
+    api: t.api as any,
+    character: 'handy',
+  });
+  const latest = t.conversations.findOneAndUpdate.mock.calls.at(-1)?.[1] as any;
+  expect(JSON.stringify(latest.$set.history)).not.toContain('cà phê đen');
+});
+it('lets Handy react to an incoming sticker as a social gesture instead of rejecting non-text messages', async () => {
+  const t = setup();
+  await t.service.handle(
+    update('', { sticker: { emoji: '😳', file_unique_id: 'fake' } }),
+    signal(),
+    { api: t.api as any, character: 'handy' },
+  );
+  expect(t.agents.streamAgent).toHaveBeenCalledWith(
+    expect.stringContaining('sticker có emoji 😳'),
+    expect.anything(),
+    expect.anything(),
+    expect.anything(),
+    expect.anything(),
+  );
 });

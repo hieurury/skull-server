@@ -9,11 +9,14 @@ importers:
   .:
     dependencies:
       '@langchain/core':
-        specifier: ^1.2.3
-        version: 1.2.3
+        specifier: ^1.3.4
+        version: 1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3))
       '@langchain/google-genai':
         specifier: ^2.2.0
-        version: 2.2.0(@langchain/core@1.2.3)
+        version: 2.2.0(@langchain/core@1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)))
+      '@langchain/openai':
+        specifier: ^1.8.0
+        version: 1.8.0(@langchain/core@1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)))(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)
       '@nestjs/common':
         specifier: ^11.0.1
         version: 11.1.28(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
@@ -32,6 +35,9 @@ importers:
       '@nestjs/platform-express':
         specifier: ^11.0.1
         version: 11.1.28(@nestjs/common@11.1.28(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.28)(supports-color@8.1.1)
+      '@resvg/resvg-wasm':
+        specifier: 2.6.2
+        version: 2.6.2
       axios:
         specifier: ^1.18.1
         version: 1.18.1(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
@@ -49,7 +55,7 @@ importers:
         version: 10.9.1(supports-color@8.1.1)
       langchain:
         specifier: ^1.5.4
-        version: 1.5.4(@langchain/core@1.2.3)
+        version: 1.5.4(@langchain/core@1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)))(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3))
       mongoose:
         specifier: ^9.8.1
         version: 9.8.1
@@ -678,8 +684,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
 
-  '@langchain/core@1.2.3':
-    resolution: {integrity: sha512-F+L5SsciykwDl7eDxacnhDTcWe1IF6jetzfkvI5PPfq6ogWHO7xcjU90SGh/3lqbbS0tgun+qF01KIqxawrCsA==}
+  '@langchain/core@1.3.4':
+    resolution: {integrity: sha512-4LnkVpxOzA4BuMPuAQKDDf4SujSzd4WahKk51eyUJzSEsQjyGpbyAgDRWPYr3wzgtAJ59UXewemsyIxRKTXFrA==}
     engines: {node: '>=20'}
 
   '@langchain/google-genai@2.2.0':
@@ -718,6 +724,12 @@ packages:
     peerDependencies:
       '@langchain/core': ^1.1.48
       zod: ^3.25.32 || ^4.2.0
+
+  '@langchain/openai@1.8.0':
+    resolution: {integrity: sha512-HstN9V0rUkNnOyzMSylP2e5z6VbyuZXyoliuepO2Tf59bezrhvB/sljLfREN1lAGsy4YysD5hUeCN/2ynAZKjQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@langchain/core': ^1.3.1
 
   '@langchain/protocol@0.0.18':
     resolution: {integrity: sha512-XW1egQtPfsGI41w2AMZNFZrUIwFSQHTjVMZs0OaTpCAvht/QLoaPN8FQcsysMVypOhupG28J29yOorrc70otBQ==}
@@ -840,6 +852,10 @@ packages:
   '@pkgr/core@0.3.6':
     resolution: {integrity: sha512-SEeaJLb3qBNF/OaXnaR1NmmBbFYk1zC0ZH/52fATcRPLFg/p791YrcyFFy44Bo9sLaGuSuLp5Q6axbb/O+v/RA==}
     engines: {node: ^14.18.0 || >=16.0.0}
+
+  '@resvg/resvg-wasm@2.6.2':
+    resolution: {integrity: sha512-FqALmHI8D4o6lk/LRWDnhw95z5eO+eAa6ORjVg09YRR7BkcM6oPHU9uyC0gtQG5vpFLvgpeU4+zEAz2H8APHNw==}
+    engines: {node: '>= 10'}
 
   '@sinclair/typebox@0.34.52':
     resolution: {integrity: sha512-XiMQh7qqVlxZzcVD+kkGMNGMzcTrDMLWI7S4x7z1MkCkbDPrekpZXEUK0eZqZFMuHQg2a2DZOcDIh9o5v3Gonw==}
@@ -2440,6 +2456,26 @@ packages:
     peerDependencies:
       '@langchain/core': ^1.2.3
 
+  langsmith@0.11.8:
+    resolution: {integrity: sha512-rAskvQCNjwGqwjA9fOJGugZ1vLB66yaivxWGSTA9ldtF9+P00gvXH1DEr0kW798cyUyBlZolFO0kPb//zDNc7w==}
+    peerDependencies:
+      '@opentelemetry/api': '*'
+      '@opentelemetry/exporter-trace-otlp-proto': '*'
+      '@opentelemetry/sdk-trace-base': '*'
+      openai: '*'
+      ws: '>=7'
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
+      '@opentelemetry/exporter-trace-otlp-proto':
+        optional: true
+      '@opentelemetry/sdk-trace-base':
+        optional: true
+      openai:
+        optional: true
+      ws:
+        optional: true
+
   langsmith@0.8.7:
     resolution: {integrity: sha512-QWcc7JwmGy+sPRJwqCf9xLiiSIhwc/i7oVwjQezkx6UzyFlokME3Wxy80qKqirTyJvWG1S9ylqtxBDpFRpas5g==}
     peerDependencies:
@@ -2741,6 +2777,33 @@ packages:
   onetime@5.1.2:
     resolution: {integrity: sha512-kbpaSSGJTWdAY5KPVeMOKXSrPtr8C8C7wodJbcsd51jRnmD+GZu8Y0VoU6Dm5Z4vWr0Ig/1NKuWRKf7j5aaYSg==}
     engines: {node: '>=6'}
+
+  openai@7.51.0:
+    resolution: {integrity: sha512-Ibu1d3ilmMbXRS8Y3WUPNTKk96p0rg1/BSlqASnvKy6i8efKjliUZGSfUTTCRcZJNGQ3xXMdita2REQOlH68JA==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
+      '@smithy/hash-node': '>=4.3.0 <5'
+      '@smithy/signature-v4': '>=5.4.0 <6'
+      google-auth-library: '>=9.15.1 <12'
+      undici: '>=5 <9'
+      ws: ^8.21.0
+      zod: ^3.25 || ^4.0
+    peerDependenciesMeta:
+      '@aws-sdk/credential-provider-node':
+        optional: true
+      '@smithy/hash-node':
+        optional: true
+      '@smithy/signature-v4':
+        optional: true
+      google-auth-library:
+        optional: true
+      undici:
+        optional: true
+      ws:
+        optional: true
+      zod:
+        optional: true
 
   optionator@0.9.4:
     resolution: {integrity: sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==}
@@ -4201,12 +4264,12 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@langchain/core@1.2.3':
+  '@langchain/core@1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3))':
     dependencies:
       '@cfworker/json-schema': 4.1.1
       '@standard-schema/spec': 1.1.0
       js-tiktoken: 1.0.21
-      langsmith: 0.8.7
+      langsmith: 0.11.8(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3))
       mustache: 4.2.0
       p-queue: 6.6.2
       zod: 4.4.3
@@ -4217,28 +4280,28 @@ snapshots:
       - openai
       - ws
 
-  '@langchain/google-genai@2.2.0(@langchain/core@1.2.3)':
+  '@langchain/google-genai@2.2.0(@langchain/core@1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)))':
     dependencies:
       '@google/generative-ai': 0.24.1
-      '@langchain/core': 1.2.3
+      '@langchain/core': 1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3))
 
-  '@langchain/langgraph-checkpoint@1.1.3(@langchain/core@1.2.3)':
+  '@langchain/langgraph-checkpoint@1.1.3(@langchain/core@1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)))':
     dependencies:
-      '@langchain/core': 1.2.3
+      '@langchain/core': 1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3))
 
-  '@langchain/langgraph-sdk@1.9.28(@langchain/core@1.2.3)':
+  '@langchain/langgraph-sdk@1.9.28(@langchain/core@1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)))':
     dependencies:
-      '@langchain/core': 1.2.3
+      '@langchain/core': 1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3))
       '@langchain/protocol': 0.0.18
       '@types/json-schema': 7.0.15
       p-queue: 9.3.3
       p-retry: 7.1.1
 
-  '@langchain/langgraph@1.4.8(@langchain/core@1.2.3)(zod@4.4.3)':
+  '@langchain/langgraph@1.4.8(@langchain/core@1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)))(zod@4.4.3)':
     dependencies:
-      '@langchain/core': 1.2.3
-      '@langchain/langgraph-checkpoint': 1.1.3(@langchain/core@1.2.3)
-      '@langchain/langgraph-sdk': 1.9.28(@langchain/core@1.2.3)
+      '@langchain/core': 1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3))
+      '@langchain/langgraph-checkpoint': 1.1.3(@langchain/core@1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)))
+      '@langchain/langgraph-sdk': 1.9.28(@langchain/core@1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)))
       '@langchain/protocol': 0.0.18
       '@standard-schema/spec': 1.1.0
       zod: 4.4.3
@@ -4247,6 +4310,20 @@ snapshots:
       - react-dom
       - svelte
       - vue
+
+  '@langchain/openai@1.8.0(@langchain/core@1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)))(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)':
+    dependencies:
+      '@langchain/core': 1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3))
+      js-tiktoken: 1.0.21
+      openai: 7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)
+      zod: 4.4.3
+    transitivePeerDependencies:
+      - '@aws-sdk/credential-provider-node'
+      - '@smithy/hash-node'
+      - '@smithy/signature-v4'
+      - google-auth-library
+      - undici
+      - ws
 
   '@langchain/protocol@0.0.18': {}
 
@@ -4388,6 +4465,8 @@ snapshots:
     optional: true
 
   '@pkgr/core@0.3.6': {}
+
+  '@resvg/resvg-wasm@2.6.2': {}
 
   '@sinclair/typebox@0.34.52': {}
 
@@ -6255,12 +6334,12 @@ snapshots:
     dependencies:
       json-buffer: 3.0.1
 
-  langchain@1.5.4(@langchain/core@1.2.3):
+  langchain@1.5.4(@langchain/core@1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)))(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)):
     dependencies:
-      '@langchain/core': 1.2.3
-      '@langchain/langgraph': 1.4.8(@langchain/core@1.2.3)(zod@4.4.3)
-      '@langchain/langgraph-checkpoint': 1.1.3(@langchain/core@1.2.3)
-      langsmith: 0.8.7
+      '@langchain/core': 1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3))
+      '@langchain/langgraph': 1.4.8(@langchain/core@1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)))(zod@4.4.3)
+      '@langchain/langgraph-checkpoint': 1.1.3(@langchain/core@1.3.4(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)))
+      langsmith: 0.8.7(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3))
       zod: 4.4.3
     transitivePeerDependencies:
       - '@opentelemetry/api'
@@ -6273,9 +6352,17 @@ snapshots:
       - vue
       - ws
 
-  langsmith@0.8.7:
+  langsmith@0.11.8(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)):
     dependencies:
       p-queue: 6.6.2
+    optionalDependencies:
+      openai: 7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)
+
+  langsmith@0.8.7(openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)):
+    dependencies:
+      p-queue: 6.6.2
+    optionalDependencies:
+      openai: 7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3)
 
   leven@3.1.0: {}
 
@@ -6492,6 +6579,12 @@ snapshots:
   onetime@5.1.2:
     dependencies:
       mimic-fn: 2.1.0
+
+  openai@7.51.0(google-auth-library@10.9.1(supports-color@8.1.1))(undici@7.29.0)(zod@4.4.3):
+    optionalDependencies:
+      google-auth-library: 10.9.1(supports-color@8.1.1)
+      undici: 7.29.0
+      zod: 4.4.3
 
   optionator@0.9.4:
     dependencies:

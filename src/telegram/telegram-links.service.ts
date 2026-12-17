@@ -25,6 +25,40 @@ export class TelegramLinksService {
     private readonly api: TelegramApi,
     private readonly config: ConfigService,
   ) {}
+  botDirectory(): Record<string, string> {
+    const directory: Record<string, string> = {};
+    for (const name of ['skull', 'spirit', 'handy', 'keeper']) {
+      const username =
+        name === 'skull'
+          ? this.api.username()
+          : this.config.get<string>(
+              `TELEGRAM_${name.toUpperCase()}_BOT_USERNAME`,
+            );
+      if (username && /^[A-Za-z0-9_]{5,32}$/.test(username))
+        directory[name] = `https://t.me/${username}`;
+    }
+    return directory;
+  }
+  connectionPageUrl(telegramUserId: string) {
+    if (!/^[1-9]\d{0,15}$/.test(telegramUserId))
+      throw new UnauthorizedException('Invalid Telegram ID');
+    const url = new URL(this.config.get<string>('GOOGLE_REDIRECT_URI') || '');
+    if (
+      url.protocol !== 'https:' &&
+      !(
+        url.protocol === 'http:' &&
+        ['localhost', '127.0.0.1'].includes(url.hostname)
+      )
+    )
+      throw new UnauthorizedException('Connection page requires HTTPS');
+    if (url.username || url.password)
+      throw new UnauthorizedException('Invalid connection page');
+    url.pathname = '/integrations/google/connect';
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('telegramUserId', telegramUserId);
+    return url.href;
+  }
   async issue(actor: Principal, input: unknown) {
     requireAccess(actor);
     const { telegramUserId } = validate(

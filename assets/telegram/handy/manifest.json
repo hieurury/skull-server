@@ -1,0 +1,152 @@
+{
+  "title": "Handy · Skull Member",
+  "avatar": "handy-avatar-cool.png",
+  "format": "static",
+  "size": 512,
+  "stickers": [
+    {
+      "name": "hello",
+      "pose": "Warm greeting, raises one hand in a small friendly wave, slight smile.",
+      "emoji": "👋",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-d11125f3-28d0-4929-9a5b-286853c329bf.png",
+      "source": "sources/cool-hello.png",
+      "file": "stickers/hello.png",
+      "expression": "A calm, understated greeting, neutral small mouth.",
+      "fileUniqueId": "AgADuiMAArwtcVc",
+      "publishedRevision": "cool-v2"
+    },
+    {
+      "name": "done",
+      "pose": "Confident satisfied smile, holds a clipboard with a large green pixel checkmark, other hand thumbs up.",
+      "emoji": "✅",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-eddb69f5-924c-4467-ba2d-36a46a934a44.png",
+      "source": "sources/cool-done.png",
+      "file": "stickers/done.png",
+      "expression": "Quiet confidence on completing work; no broad grin.",
+      "fileUniqueId": "AgADbyAAAtBxaFc",
+      "publishedRevision": "cool-v2"
+    },
+    {
+      "name": "working",
+      "pose": "Focused on typing on a small dark navy laptop held on desk-height, determined concentrating expression, tiny amber pixel spark.",
+      "emoji": "💻",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-59806d44-5e35-4e2f-9c4a-46353500140f.png",
+      "source": "sources/cool-working.png",
+      "file": "stickers/working.png",
+      "expression": "Focused and composed, not angry or furrowed.",
+      "fileUniqueId": "AgADTCQAAhRJcFc",
+      "publishedRevision": "cool-v2"
+    },
+    {
+      "name": "reminder",
+      "pose": "Holds a small calendar tile with a simple clock icon, raises index finger as a gentle reminder, attentive expression.",
+      "emoji": "⏰",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-a0c0f57b-260e-473a-a75b-8c239a4c0c8d.png",
+      "source": "sources/cool-reminder.png",
+      "file": "stickers/reminder.png",
+      "expression": "Matter-of-fact gentle reminder; closed neutral mouth.",
+      "fileUniqueId": "AgADiCEAAtgDaVc",
+      "publishedRevision": "cool-v2"
+    },
+    {
+      "name": "confused",
+      "pose": "Cute but adult puzzled expression, head slightly tilted, one hand by chin, small amber pixel question mark floating nearby.",
+      "emoji": "🤔",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-2684cc5d-343d-4976-a657-d53e6532c232.png",
+      "source": "sources/cool-confused.png",
+      "file": "stickers/confused.png",
+      "expression": "Skeptical and thoughtful, one eyebrow slightly lifted, not anxious or sad.",
+      "fileUniqueId": "AgADSCMAAnPacVc",
+      "publishedRevision": "cool-v2"
+    },
+    {
+      "name": "thanks",
+      "pose": "Smiles with eyes gently closed, both hands around a small amber heart in front of chest, grateful expression.",
+      "emoji": "💛",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-8b782e34-4ea1-49ea-bc8c-819d4afdc95a.png",
+      "source": "sources/cool-thanks.png",
+      "file": "stickers/thanks.png",
+      "expression": "Restrained gratitude, eyes softly half open, the faintest small smile rather than a beaming closed-eye grin.",
+      "fileUniqueId": "AgADziMAAmxYcFc",
+      "publishedRevision": "cool-v2"
+    },
+    {
+      "name": "amused",
+      "emoji": "😏",
+      "source": "sources/companion-v3-amused.png",
+      "file": "stickers/amused.png",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-524e3b9f-6360-499a-bacc-f2a868a2d2d1.png",
+      "publishedRevision": "companion-v3",
+      "fileUniqueId": "AgADySYAAiCTaFc"
+    },
+    {
+      "name": "shy",
+      "emoji": "😳",
+      "source": "sources/companion-v3-shy.png",
+      "file": "stickers/shy.png",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-c74d79b1-cbf7-4b89-90f5-ada4204d0d22.png",
+      "publishedRevision": "companion-v3",
+      "fileUniqueId": "AgADriAAAt-KcVc"
+    },
+    {
+      "name": "annoyed",
+      "emoji": "😒",
+      "source": "sources/companion-v3-annoyed.png",
+      "file": "stickers/annoyed.png",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-4052747c-785e-4b67-8bc4-e7752449e95c.png",
+      "publishedRevision": "companion-v3",
+      "fileUniqueId": "AgADeycAAuEEaVc"
+    },
+    {
+      "name": "sad",
+      "emoji": "😔",
+      "source": "sources/companion-v3-sad.png",
+      "file": "stickers/sad.png",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-3eefd78f-7e96-4883-b647-dce9e9c4a585.png",
+      "publishedRevision": "companion-v3",
+      "fileUniqueId": "AgADmSIAArJqcVc"
+    },
+    {
+      "name": "tired",
+      "emoji": "😴",
+      "source": "sources/companion-v3-tired.png",
+      "file": "stickers/tired.png",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-9fdbfdf4-fc68-4696-8764-16d133bdf03a.png",
+      "publishedRevision": "companion-v3",
+      "fileUniqueId": "AgADOiMAAnBrcVc"
+    },
+    {
+      "name": "caring",
+      "emoji": "☕",
+      "source": "sources/companion-v3-caring.png",
+      "file": "stickers/caring.png",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-3a808c25-c834-45f0-afc1-52f5ed66089a.png",
+      "publishedRevision": "companion-v3",
+      "fileUniqueId": "AgADnC0AAvRWcFc"
+    },
+    {
+      "name": "thinking",
+      "emoji": "🤔",
+      "source": "sources/companion-v3-thinking.png",
+      "file": "stickers/thinking.png",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-0c8d0748-708f-4e70-8776-0698a0cd29f5.png",
+      "publishedRevision": "companion-v3",
+      "fileUniqueId": "AgADBSgAAmq6aFc"
+    },
+    {
+      "name": "excited",
+      "emoji": "✨",
+      "source": "sources/companion-v3-excited.png",
+      "file": "stickers/excited.png",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-17df34d2-aea8-49ec-88bf-26c3655a6ee6.png",
+      "publishedRevision": "companion-v3",
+      "fileUniqueId": "AgADhCcAAiynaFc"
+    }
+  ],
+  "telegram": {
+    "name": "HandyOfficeSkullMember_by_hieurury_handy_bot",
+    "url": "https://t.me/addstickers/HandyOfficeSkullMember_by_hieurury_handy_bot",
+    "count": 14
+  },
+  "revision": "companion-v3"
+}

@@ -41,11 +41,26 @@ export type AgentResponse = {
  * - 'tokens'  : thống kê token usage
  */
 export type StreamChunk = {
+  resultKind?: 'data' | 'write';
+  expression?: unknown;
+  confirmation?: string;
+  clearHistory?: boolean;
   agentName: string;
-  type: 'chunk' | 'emotion' | 'done' | 'end' | 'error' | 'tokens' | 'warning' | 'info';
+  type:
+    | 'chunk'
+    | 'answer_start'
+    | 'memory_state'
+    | 'emotion'
+    | 'done'
+    | 'end'
+    | 'error'
+    | 'tokens'
+    | 'warning'
+    | 'info'
+    | 'receipt';
   content: string;
   emotion?: string; // loại biểu cảm (chỉ có khi type = 'emotion')
-  tokens?: number;  // chỉ có khi type = 'tokens'
+  tokens?: number; // chỉ có khi type = 'tokens'
 };
 
 /**
@@ -54,9 +69,9 @@ export type StreamChunk = {
  */
 export type AgentSnapshot = {
   name: string;
-  role: string;            // vai trò
-  description: string;     // mô tả công việc ngắn gọn
-  personality: string;     // tính cách 1 dòng
-  tools: string[];         // tên các tool agent có thể dùng
-  relationships?: string;  // mối quan hệ với agents khác (tuỳ chọn)
+  role: string; // vai trò
+  description: string; // mô tả công việc ngắn gọn
+  personality: string; // tính cách 1 dòng
+  tools: string[]; // tên các tool agent có thể dùng
+  relationships?: string; // mối quan hệ với agents khác (tuỳ chọn)
 };

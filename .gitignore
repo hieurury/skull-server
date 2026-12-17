@@ -54,3 +54,11 @@ pids
 
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Local configuration transfer backups
+.env.backup.*
+.env.transfer.*
+__pycache__/
+
+# Local credentials, deployment keys and generated previews
+/.local/

@@ -350,3 +350,101 @@ it('does not return Google transport errors containing credentials', async () =>
     t.service.callback({ state: stateText, code: 'code' }, stateText),
   ).rejects.toThrow('exchange failed');
 });
+it('requests only read-only event access for the Calendar connection page', async () => {
+  const t = setup();
+  await t.service.start(actor, { capabilities: ['calendar_readonly'] });
+  const args = t.client.generateAuthUrl.mock.calls[0][0] as any;
+  expect(args.scope).toEqual([
+    'openid',
+    'email',
+    GOOGLE_CAPABILITIES.calendar_readonly,
+  ]);
+  expect(args.scope).not.toContain(GOOGLE_CAPABILITIES.calendar);
+  expect(args.scope).not.toContain(GOOGLE_CAPABILITIES.drive);
+});
+it('does not treat read-only Calendar consent as permission to edit events', async () => {
+  const t = setup();
+  t.connection.scopes = [GOOGLE_CAPABILITIES.calendar_readonly];
+  await expect(
+    t.service.clientForOwner(actor, id, 'calendar'),
+  ).rejects.toThrow();
+  await expect(
+    t.service.clientForOwner(actor, id, 'calendar_readonly'),
+  ).resolves.toBe(t.client);
+});
+it('stores OAuth identity references as ObjectIds instead of Mixed strings', () => {
+  const {
+    GoogleOAuthStateSchema,
+    GoogleConnectionSchema,
+  } = require('./google.schema');
+  const mongoose = require('mongoose');
+  for (const field of ['ownerUserId', 'ownerAccountId', 'connectionId']) {
+    expect(GoogleOAuthStateSchema.path(field).instance).toBe('ObjectId');
+    expect(GoogleOAuthStateSchema.path(field).cast(owner)).toBeInstanceOf(
+      Types.ObjectId,
+    );
+  }
+  expect(GoogleConnectionSchema.path('ownerUserId').instance).toBe('ObjectId');
+  const StateModel =
+    mongoose.models.OAuthReferenceRegression ||
+    mongoose.model('OAuthReferenceRegression', GoogleOAuthStateSchema);
+  const state = new StateModel({
+    ownerUserId: owner,
+    ownerAccountId: account,
+    connectionId: id,
+  });
+  expect(state.ownerUserId.toHexString()).toBe(owner);
+  expect(state.ownerAccountId.toHexString()).toBe(account);
+});
+
+it('redirects browser callbacks to a safe result page without leaking OAuth values', async () => {
+  const callback = jest.fn().mockResolvedValue({ connected: true });
+  const controller = new GoogleController({ callback } as any);
+  const res = { clearCookie: jest.fn(), redirect: jest.fn() };
+  const req = {
+    headers: {
+      accept: 'text/html',
+      cookie: `skull_google_oauth_state=${stateText}`,
+    },
+  };
+  await controller.callback(
+    { state: stateText, code: 'private-code' },
+    req,
+    res,
+  );
+  expect(callback).toHaveBeenCalledWith(
+    { state: stateText, code: 'private-code' },
+    stateText,
+  );
+  expect(res.redirect).toHaveBeenLastCalledWith(
+    303,
+    '/integrations/google/connect?result=connected',
+  );
+  callback.mockRejectedValue({
+    getStatus: () => 409,
+    message: 'sensitive provider details',
+  });
+  await controller.callback({}, req, res);
+  expect(res.redirect).toHaveBeenLastCalledWith(
+    303,
+    '/integrations/google/connect?result=account_changed',
+  );
+  callback.mockRejectedValue({ getStatus: () => 403 });
+  await controller.callback({}, req, res);
+  expect(res.redirect).toHaveBeenLastCalledWith(
+    303,
+    '/integrations/google/connect?result=denied',
+  );
+});
+
+it('preserves JSON callback behavior for API clients', async () => {
+  const callback = jest.fn().mockResolvedValue({ connected: true });
+  const controller = new GoogleController({ callback } as any);
+  const res = { clearCookie: jest.fn(), redirect: jest.fn() };
+  const req = { headers: { accept: 'application/json' } };
+  expect(await controller.callback({}, req, res)).toEqual({ connected: true });
+  const failure = new Error('state invalid');
+  callback.mockRejectedValue(failure);
+  await expect(controller.callback({}, req, res)).rejects.toBe(failure);
+  expect(res.redirect).not.toHaveBeenCalled();
+});

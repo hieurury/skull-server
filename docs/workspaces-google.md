@@ -128,3 +128,29 @@ Official references:
 - https://developers.google.com/workspace/drive/api/guides/api-specific-auth
 - https://developers.google.com/workspace/calendar/api/auth
 - https://developers.google.com/workspace/docs/api/auth
+
+## Google connection page and Workspace APIs
+
+Open `/integrations/google/connect` on the public HTTPS backend. The pixel-style page serves only Skull login and Google consent; Workspace operation forms are not exposed there. It requests Calendar write (`calendar.events`), Drive/Docs (`drive.file`), Gmail read (`gmail.readonly`) and Gmail send (`gmail.send`). Google displays the requested permissions before the user grants them. Existing readonly connections must grant the new capabilities before use. Google verification requirements still apply to sensitive/restricted scopes even in production.
+
+The page keeps the bearer token in memory and clears the password on submission. OAuth retains its HttpOnly state cookie and PKCE protections. Browser callbacks redirect to a fixed success/error result page, excluding codes, states and provider error details; API clients retain JSON responses. Selecting another Google identity never silently replaces the existing connection. The page shows the currently linked email after login so users can select the matching identity. Disconnect/account switching and Workspace actions belong in the chat flow, which is not yet wired to these APIs. Keep the encryption key stable.
+
+Supported operations:
+- Calendar: list up to 30 events in a window of at most 93 days; create an event with optional guests and Google Meet conference. Google may return a pending conference; guest invitations are sent when guests are supplied.
+- Drive/Docs: select an existing file with Picker, list app-authorized files, create/read/append a Google Doc, create/read/replace a small plain text file. `drive.file` covers files created or explicitly selected for this app, not every file the user can access. Binary files, attachments and document tabs are not currently supported.
+- Gmail: search up to ten message IDs, read selected message headers/plain-text content, send a plain-text email. No attachments, draft editing, deletion or thread replies yet.
+
+Write APIs require a prepared preview and one-time confirmation. Pending payloads are encrypted, owner-bound and expire after ten minutes. An atomic claim prevents replay. A provider/network failure leaves an uncertain action that cannot be retried with the same confirmation; check Google before preparing it again. These endpoints are not yet exposed as Telegram agent tools. Calendar syncing, scheduled notifications and automatic bot routing remain separate work.
+
+Authenticated endpoints under `/integrations/google/:connectionId/workspace`: POST `read`, POST `prepare`, POST `confirm`, GET `picker`. Read and prepare bodies use a validated operation/data discriminated union; confirm accepts `{confirmation}`. All operations recheck the owning active account and connection scopes. Responses use `Cache-Control: no-store`.
+
+### Picker configuration
+
+Set `GOOGLE_PICKER_API_KEY` and `GOOGLE_CLOUD_PROJECT_NUMBER` in the backend `.env`. The API key, project number and OAuth client must belong to the same Google Cloud project. Enable Google Drive API, Google Docs API and Google Picker API, plus Calendar/Gmail for those features.
+
+For a future browser Picker surface, API key website restrictions: public origin with `/*`, plus `https://docs.google.com/*`. API restrictions: Google Picker API and Google Drive API. Add the exact public console origin (without path) to the OAuth client's Authorized JavaScript origins. Keep the existing callback URI in Authorized redirect URIs.
+
+Reference: https://developers.google.com/workspace/drive/picker/guides/web-picker-sample
+
+
+Current per-bot Google tool wiring, permissions and commands: see [bot-roles-and-commands.md](bot-roles-and-commands.md). Google tools are now available in private Telegram chats only; earlier notes about all Telegram Google tools being unavailable are superseded by that document. Proactive notifications and group Google execution remain unfinished.

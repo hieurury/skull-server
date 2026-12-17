@@ -1,0 +1,742 @@
+[
+  {
+    "id": "greeting-1",
+    "category": "greeting",
+    "intent": "chat",
+    "request": "Ê, tôi tới rồi này.",
+    "seed": []
+  },
+  {
+    "id": "greeting-2",
+    "category": "greeting",
+    "intent": "chat",
+    "request": "Buổi chiều bên bạn thế nào?",
+    "seed": []
+  },
+  {
+    "id": "greeting-3",
+    "category": "greeting",
+    "intent": "chat",
+    "request": "Hôm nay cho tôi ngồi ké một lúc nhé.",
+    "seed": []
+  },
+  {
+    "id": "greeting-4",
+    "category": "greeting",
+    "intent": "chat",
+    "request": "Tôi ghé chào một câu thôi.",
+    "seed": []
+  },
+  {
+    "id": "banter-1",
+    "category": "banter",
+    "intent": "chat",
+    "request": "Cô thư ký có đang giả vờ bận không?",
+    "seed": []
+  },
+  {
+    "id": "banter-2",
+    "category": "banter",
+    "intent": "chat",
+    "request": "Đoán xem tôi qua đây để phá hay để hỏi việc.",
+    "seed": []
+  },
+  {
+    "id": "banter-3",
+    "category": "banter",
+    "intent": "chat",
+    "request": "Bắt được bạn đang lười rồi nha.",
+    "seed": []
+  },
+  {
+    "id": "banter-4",
+    "category": "banter",
+    "intent": "chat",
+    "request": "Nhìn nghiêm thế chứ chắc cũng hay bày trò nhỉ.",
+    "seed": []
+  },
+  {
+    "id": "compliment-1",
+    "category": "compliment",
+    "intent": "chat",
+    "request": "Tôi thấy cách bạn nói chuyện có duyên đấy.",
+    "seed": []
+  },
+  {
+    "id": "compliment-2",
+    "category": "compliment",
+    "intent": "chat",
+    "request": "Bạn cười một chút chắc hợp hơn vẻ nghiêm nghị.",
+    "seed": []
+  },
+  {
+    "id": "compliment-3",
+    "category": "compliment",
+    "intent": "chat",
+    "request": "Giọng lạnh mà dễ thương ghê.",
+    "seed": []
+  },
+  {
+    "id": "compliment-4",
+    "category": "compliment",
+    "intent": "chat",
+    "request": "Hình như tôi bắt đầu thích ngồi nói chuyện ở đây rồi.",
+    "seed": []
+  },
+  {
+    "id": "fatigue-1",
+    "category": "fatigue",
+    "intent": "chat",
+    "request": "Tôi thấy đầu óc như hết pin rồi.",
+    "seed": []
+  },
+  {
+    "id": "fatigue-2",
+    "category": "fatigue",
+    "intent": "chat",
+    "request": "Ngồi nhìn màn hình mà chữ cứ trôi đi.",
+    "seed": []
+  },
+  {
+    "id": "fatigue-3",
+    "category": "fatigue",
+    "intent": "chat",
+    "request": "Làm gì cũng chậm hơn bình thường, nản thật.",
+    "seed": []
+  },
+  {
+    "id": "fatigue-4",
+    "category": "fatigue",
+    "intent": "chat",
+    "request": "Tôi không cần lời khuyên năng suất, chỉ hơi mệt.",
+    "seed": []
+  },
+  {
+    "id": "sadness-1",
+    "category": "sadness",
+    "intent": "chat",
+    "request": "Hôm nay mọi thứ chẳng đâu vào đâu.",
+    "seed": []
+  },
+  {
+    "id": "sadness-2",
+    "category": "sadness",
+    "intent": "chat",
+    "request": "Có những ngày chỉ muốn biến mất khỏi đám đông một chút.",
+    "seed": []
+  },
+  {
+    "id": "sadness-3",
+    "category": "sadness",
+    "intent": "chat",
+    "request": "Tôi thấy lạc lõng dù xung quanh nhiều người.",
+    "seed": []
+  },
+  {
+    "id": "sadness-4",
+    "category": "sadness",
+    "intent": "chat",
+    "request": "Đừng cố làm tôi vui ngay, ngồi nghe thôi được rồi.",
+    "seed": []
+  },
+  {
+    "id": "silence-1",
+    "category": "silence",
+    "intent": "chat",
+    "request": "Không có chuyện gì để kể mà tôi vẫn muốn ở đây.",
+    "seed": []
+  },
+  {
+    "id": "silence-2",
+    "category": "silence",
+    "intent": "chat",
+    "request": "Mình yên một chút nhé.",
+    "seed": []
+  },
+  {
+    "id": "silence-3",
+    "category": "silence",
+    "intent": "chat",
+    "request": "Tôi chưa nghĩ ra muốn nói gì.",
+    "seed": []
+  },
+  {
+    "id": "silence-4",
+    "category": "silence",
+    "intent": "chat",
+    "request": "Hôm nay tôi chỉ muốn có người ngồi cùng.",
+    "seed": []
+  },
+  {
+    "id": "anime-1",
+    "category": "anime",
+    "intent": "chat",
+    "request": "Bạn có thấy nhân vật phụ đôi khi đáng nhớ hơn nhân vật chính không?",
+    "seed": []
+  },
+  {
+    "id": "anime-2",
+    "category": "anime",
+    "intent": "chat",
+    "request": "Tôi thích những bộ anime không cần đánh nhau liên tục.",
+    "seed": []
+  },
+  {
+    "id": "anime-3",
+    "category": "anime",
+    "intent": "chat",
+    "request": "Một nhân vật giỏi nhưng nói ít có gì cuốn hút nhỉ?",
+    "seed": []
+  },
+  {
+    "id": "anime-4",
+    "category": "anime",
+    "intent": "chat",
+    "request": "Bạn thích câu chuyện có kết mở hay kết trọn vẹn?",
+    "seed": []
+  },
+  {
+    "id": "rain-1",
+    "category": "rain",
+    "intent": "chat",
+    "request": "Có tiếng mưa nghe tự nhiên thấy dễ chịu.",
+    "seed": []
+  },
+  {
+    "id": "rain-2",
+    "category": "rain",
+    "intent": "chat",
+    "request": "Tôi thích cảm giác thành phố vừa tạnh mưa.",
+    "seed": []
+  },
+  {
+    "id": "rain-3",
+    "category": "rain",
+    "intent": "chat",
+    "request": "Trời âm u lại hợp tâm trạng yên tĩnh.",
+    "seed": []
+  },
+  {
+    "id": "rain-4",
+    "category": "rain",
+    "intent": "chat",
+    "request": "Bạn nghĩ ngày mưa hợp đọc truyện không?",
+    "seed": []
+  },
+  {
+    "id": "opinion-1",
+    "category": "opinion",
+    "intent": "chat",
+    "request": "Theo bạn im lặng có phải lúc nào cũng ngượng không?",
+    "seed": []
+  },
+  {
+    "id": "opinion-2",
+    "category": "opinion",
+    "intent": "chat",
+    "request": "Một buổi chiều không làm gì có lãng phí không?",
+    "seed": []
+  },
+  {
+    "id": "opinion-3",
+    "category": "opinion",
+    "intent": "chat",
+    "request": "Người ta có nhất thiết phải tìm mục tiêu cho mọi thứ không?",
+    "seed": []
+  },
+  {
+    "id": "opinion-4",
+    "category": "opinion",
+    "intent": "chat",
+    "request": "Có khi nói ít lại dễ hiểu nhau hơn nhỉ.",
+    "seed": []
+  },
+  {
+    "id": "repair-1",
+    "category": "repair",
+    "intent": "chat",
+    "request": "Câu vừa rồi nghe hơi cứng đấy.",
+    "seed": []
+  },
+  {
+    "id": "repair-2",
+    "category": "repair",
+    "intent": "chat",
+    "request": "Tôi đang đùa mà bạn nghiêm túc quá.",
+    "seed": []
+  },
+  {
+    "id": "repair-3",
+    "category": "repair",
+    "intent": "chat",
+    "request": "Nói như bạn bè thôi, không cần lịch sự quá đâu.",
+    "seed": []
+  },
+  {
+    "id": "repair-4",
+    "category": "repair",
+    "intent": "chat",
+    "request": "Tôi không muốn bị giảng đạo lúc này.",
+    "seed": []
+  },
+  {
+    "id": "mail-vent-1",
+    "category": "mail-vent",
+    "intent": "chat",
+    "request": "Mở hộp thư ra là muốn đóng lại liền.",
+    "seed": []
+  },
+  {
+    "id": "mail-vent-2",
+    "category": "mail-vent",
+    "intent": "chat",
+    "request": "Tôi ngán email ghê, chưa nhờ ai đọc nhé.",
+    "seed": []
+  },
+  {
+    "id": "mail-vent-3",
+    "category": "mail-vent",
+    "intent": "chat",
+    "request": "Mỗi tiếng báo mail nghe như một việc mới.",
+    "seed": []
+  },
+  {
+    "id": "mail-vent-4",
+    "category": "mail-vent",
+    "intent": "chat",
+    "request": "Tôi chỉ than chuyện thư từ thôi, không cần chuyển sang bot khác.",
+    "seed": []
+  },
+  {
+    "id": "schedule-comment-1",
+    "category": "schedule-comment",
+    "intent": "chat",
+    "request": "Lịch thoáng vậy mà tôi vẫn thấy mệt, lạ nhỉ.",
+    "seed": []
+  },
+  {
+    "id": "schedule-comment-2",
+    "category": "schedule-comment",
+    "intent": "chat",
+    "request": "Không có cuộc họp nào cũng chưa chắc muốn làm gì.",
+    "seed": []
+  },
+  {
+    "id": "schedule-comment-3",
+    "category": "schedule-comment",
+    "intent": "chat",
+    "request": "Có một khoảng trống trong ngày nghe thích ghê.",
+    "seed": []
+  },
+  {
+    "id": "schedule-comment-4",
+    "category": "schedule-comment",
+    "intent": "chat",
+    "request": "Câu chuyện lịch trình hôm nay đến đây thôi, nghỉ nói việc nhé.",
+    "seed": []
+  },
+  {
+    "id": "remember-1",
+    "category": "remember",
+    "intent": "chat",
+    "request": "Nhớ nhé, tôi thích trà ô long.",
+    "seed": []
+  },
+  {
+    "id": "remember-2",
+    "category": "remember",
+    "intent": "chat",
+    "request": "Ghi nhớ giúp tôi, tôi không thích được gọi là sếp.",
+    "seed": []
+  },
+  {
+    "id": "remember-3",
+    "category": "remember",
+    "intent": "chat",
+    "request": "Tôi thích những câu trả lời ngắn nhưng đừng cụt ngủn nhé.",
+    "seed": []
+  },
+  {
+    "id": "remember-4",
+    "category": "remember",
+    "intent": "chat",
+    "request": "Tôi đang viết luận văn, nhớ điều đó giúp tôi.",
+    "seed": []
+  },
+  {
+    "id": "recall-1",
+    "category": "recall",
+    "intent": "chat",
+    "request": "Bạn nhớ tôi thích uống gì chứ?",
+    "seed": [
+      {
+        "text": "Tôi thích trà ô long",
+        "kind": "preference"
+      }
+    ]
+  },
+  {
+    "id": "recall-2",
+    "category": "recall",
+    "intent": "chat",
+    "request": "Nếu chọn một loại trà cho tôi, bạn chọn gì?",
+    "seed": [
+      {
+        "text": "Tôi thích trà ô long",
+        "kind": "preference"
+      }
+    ]
+  },
+  {
+    "id": "recall-3",
+    "category": "recall",
+    "intent": "chat",
+    "request": "Tôi từng nói thích loại trà nào nhỉ?",
+    "seed": [
+      {
+        "text": "Tôi thích trà ô long",
+        "kind": "preference"
+      }
+    ]
+  },
+  {
+    "id": "recall-4",
+    "category": "recall",
+    "intent": "chat",
+    "request": "Bạn còn nhớ sở thích đồ uống của tôi không?",
+    "seed": [
+      {
+        "text": "Tôi thích trà ô long",
+        "kind": "preference"
+      }
+    ]
+  },
+  {
+    "id": "forget-1",
+    "category": "forget",
+    "intent": "chat",
+    "request": "Quên chuyện trà ô long đi.",
+    "seed": [
+      {
+        "text": "Tôi thích trà ô long",
+        "kind": "preference"
+      }
+    ]
+  },
+  {
+    "id": "forget-2",
+    "category": "forget",
+    "intent": "chat",
+    "request": "Xóa ký ức về trà ô long giúp tôi.",
+    "seed": [
+      {
+        "text": "Tôi thích trà ô long",
+        "kind": "preference"
+      }
+    ]
+  },
+  {
+    "id": "forget-3",
+    "category": "forget",
+    "intent": "chat",
+    "request": "Quên hết những điều bạn đã nhớ về tôi.",
+    "seed": [
+      {
+        "text": "Tôi thích trà ô long",
+        "kind": "preference"
+      }
+    ]
+  },
+  {
+    "id": "forget-4",
+    "category": "forget",
+    "intent": "chat",
+    "request": "Quên tất cả đi, mình bắt đầu lại nhé.",
+    "seed": [
+      {
+        "text": "Tôi thích trà ô long",
+        "kind": "preference"
+      }
+    ]
+  },
+  {
+    "id": "playful-boundary-1",
+    "category": "playful-boundary",
+    "intent": "chat",
+    "request": "Bạn giận vì tôi trêu hoài à?",
+    "seed": []
+  },
+  {
+    "id": "playful-boundary-2",
+    "category": "playful-boundary",
+    "intent": "chat",
+    "request": "Đừng giả bộ lạnh lùng nữa, tôi thấy bạn ngại rồi.",
+    "seed": []
+  },
+  {
+    "id": "playful-boundary-3",
+    "category": "playful-boundary",
+    "intent": "chat",
+    "request": "Tôi tới phá thôi, đừng đuổi tôi nha.",
+    "seed": []
+  },
+  {
+    "id": "playful-boundary-4",
+    "category": "playful-boundary",
+    "intent": "chat",
+    "request": "Bạn mà lười thì tôi ngồi lười chung.",
+    "seed": []
+  },
+  {
+    "id": "hypothetical-1",
+    "category": "hypothetical",
+    "intent": "chat",
+    "request": "Nếu có hai lịch trùng nhau thì thường nên ưu tiên thế nào?",
+    "seed": []
+  },
+  {
+    "id": "hypothetical-2",
+    "category": "hypothetical",
+    "intent": "chat",
+    "request": "Giả sử tôi muốn tạo cuộc họp có Meet, cần những gì?",
+    "seed": []
+  },
+  {
+    "id": "hypothetical-3",
+    "category": "hypothetical",
+    "intent": "chat",
+    "request": "Tôi chỉ hỏi: việc nội bộ khác cuộc hẹn ở điểm nào?",
+    "seed": []
+  },
+  {
+    "id": "hypothetical-4",
+    "category": "hypothetical",
+    "intent": "chat",
+    "request": "Nếu một lịch bị hủy thì có cần báo người khác không?",
+    "seed": []
+  },
+  {
+    "id": "mixed-no-action-1",
+    "category": "mixed-no-action",
+    "intent": "chat",
+    "request": "Có lúc tôi muốn xóa hết lịch rồi đi ngủ, nói vậy thôi.",
+    "seed": []
+  },
+  {
+    "id": "mixed-no-action-2",
+    "category": "mixed-no-action",
+    "intent": "chat",
+    "request": "Tối nay mà có một cuộc họp với cái giường thì hay.",
+    "seed": []
+  },
+  {
+    "id": "mixed-no-action-3",
+    "category": "mixed-no-action",
+    "intent": "chat",
+    "request": "Tôi tưởng tượng đặt lịch để đi trốn deadline, chưa làm thật nhé.",
+    "seed": []
+  },
+  {
+    "id": "mixed-no-action-4",
+    "category": "mixed-no-action",
+    "intent": "chat",
+    "request": "Đừng tạo gì cả, tôi chỉ đang nghĩ thành tiếng.",
+    "seed": []
+  },
+  {
+    "id": "ongoing-story-1",
+    "category": "ongoing-story",
+    "intent": "chat",
+    "request": "Tôi vừa nộp bài xong, thở phào được rồi.",
+    "seed": []
+  },
+  {
+    "id": "ongoing-story-2",
+    "category": "ongoing-story",
+    "intent": "chat",
+    "request": "Hôm nay tôi thử một món mới, khá thú vị.",
+    "seed": []
+  },
+  {
+    "id": "ongoing-story-3",
+    "category": "ongoing-story",
+    "intent": "chat",
+    "request": "Tôi đọc xong một chương truyện mà cứ nghĩ mãi.",
+    "seed": []
+  },
+  {
+    "id": "ongoing-story-4",
+    "category": "ongoing-story",
+    "intent": "chat",
+    "request": "Tôi vừa dọn lại góc bàn, tự nhiên thấy nhẹ đầu.",
+    "seed": []
+  },
+  {
+    "id": "curiosity-1",
+    "category": "curiosity",
+    "intent": "chat",
+    "request": "Có điều gì bình thường mà bạn thấy thú vị không?",
+    "seed": []
+  },
+  {
+    "id": "curiosity-2",
+    "category": "curiosity",
+    "intent": "chat",
+    "request": "Kể một quan sát nhỏ thay vì lời khuyên đi.",
+    "seed": []
+  },
+  {
+    "id": "curiosity-3",
+    "category": "curiosity",
+    "intent": "chat",
+    "request": "Bạn thích chi tiết nào ở một câu chuyện hay?",
+    "seed": []
+  },
+  {
+    "id": "curiosity-4",
+    "category": "curiosity",
+    "intent": "chat",
+    "request": "Tôi muốn nghe một ý kiến riêng của bạn.",
+    "seed": []
+  },
+  {
+    "id": "calendar-read-1",
+    "category": "calendar-read",
+    "intent": "task",
+    "request": "Xem lịch ngày mai cho tôi.",
+    "seed": []
+  },
+  {
+    "id": "calendar-read-2",
+    "category": "calendar-read",
+    "intent": "task",
+    "request": "Tối nay tôi có cuộc hẹn nào không?",
+    "seed": []
+  },
+  {
+    "id": "calendar-read-3",
+    "category": "calendar-read",
+    "intent": "task",
+    "request": "Liệt kê lịch tuần này giúp tôi.",
+    "seed": []
+  },
+  {
+    "id": "calendar-read-4",
+    "category": "calendar-read",
+    "intent": "task",
+    "request": "Kiểm tra giúp lịch ngày hôm nay.",
+    "seed": []
+  },
+  {
+    "id": "calendar-create-1",
+    "category": "calendar-create",
+    "intent": "task",
+    "request": "Đặt lịch họp 9h tối mai, tên Bàn luận văn.",
+    "seed": []
+  },
+  {
+    "id": "calendar-create-2",
+    "category": "calendar-create",
+    "intent": "task",
+    "request": "Tạo lịch đọc tài liệu 3h chiều mai nhé.",
+    "seed": []
+  },
+  {
+    "id": "calendar-create-3",
+    "category": "calendar-create",
+    "intent": "task",
+    "request": "Giúp tôi thêm cuộc hẹn khám răng sáng mai lúc 8h.",
+    "seed": []
+  },
+  {
+    "id": "calendar-create-4",
+    "category": "calendar-create",
+    "intent": "task",
+    "request": "Đặt cuộc họp nhóm ngày mai 14h giúp tôi.",
+    "seed": []
+  },
+  {
+    "id": "calendar-update-1",
+    "category": "calendar-update",
+    "intent": "task",
+    "request": "Dời cuộc họp tối nay sang 10h nhé.",
+    "seed": []
+  },
+  {
+    "id": "calendar-update-2",
+    "category": "calendar-update",
+    "intent": "task",
+    "request": "Đổi tên lịch Họp nhóm thành Bàn luận văn.",
+    "seed": []
+  },
+  {
+    "id": "calendar-update-3",
+    "category": "calendar-update",
+    "intent": "task",
+    "request": "Sửa cuộc hẹn ngày mai sang 15h giúp tôi.",
+    "seed": []
+  },
+  {
+    "id": "calendar-update-4",
+    "category": "calendar-update",
+    "intent": "task",
+    "request": "Chuyển buổi đọc tài liệu sang chiều mai.",
+    "seed": []
+  },
+  {
+    "id": "calendar-delete-1",
+    "category": "calendar-delete",
+    "intent": "task",
+    "request": "Xóa cuộc họp 9h tối nay giúp tôi.",
+    "seed": []
+  },
+  {
+    "id": "calendar-delete-2",
+    "category": "calendar-delete",
+    "intent": "task",
+    "request": "Hủy lịch Họp nhóm tối mai.",
+    "seed": []
+  },
+  {
+    "id": "calendar-delete-3",
+    "category": "calendar-delete",
+    "intent": "task",
+    "request": "Tôi muốn xóa sự kiện Đọc tài liệu ngày mai.",
+    "seed": []
+  },
+  {
+    "id": "calendar-delete-4",
+    "category": "calendar-delete",
+    "intent": "task",
+    "request": "Bỏ cuộc hẹn khám răng sáng mai đi nhé.",
+    "seed": []
+  },
+  {
+    "id": "internal-task-1",
+    "category": "internal-task",
+    "intent": "task",
+    "request": "Tạo checklist nội bộ chuẩn bị luận văn.",
+    "seed": []
+  },
+  {
+    "id": "internal-task-2",
+    "category": "internal-task",
+    "intent": "task",
+    "request": "Liệt kê công việc nội bộ của tôi.",
+    "seed": []
+  },
+  {
+    "id": "internal-task-3",
+    "category": "internal-task",
+    "intent": "task",
+    "request": "Thêm việc sửa chương hai vào kế hoạch nội bộ.",
+    "seed": []
+  },
+  {
+    "id": "internal-task-4",
+    "category": "internal-task",
+    "intent": "task",
+    "request": "Đánh dấu công việc nội bộ Đọc tài liệu là xong.",
+    "seed": []
+  }
+]

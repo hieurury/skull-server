@@ -1,5 +1,10 @@
 /** Environment override stays Gemini-only; fall back to existing agent configuration. */
-export function geminiModel(fallback: any, router = false): any {
+export function geminiModel(
+  fallback: any,
+  router = false,
+  explicit = false,
+): any {
+  if (explicit) return fallback;
   const value =
     (router ? process.env.GEMINI_ROUTER_MODEL : undefined) ||
     process.env.GEMINI_MODEL;

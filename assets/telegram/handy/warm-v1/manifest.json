@@ -1,0 +1,61 @@
+{
+  "title": "Handy · Skull Member",
+  "avatar": "handy-avatar.png",
+  "format": "static",
+  "size": 512,
+  "stickers": [
+    {
+      "name": "hello",
+      "pose": "Warm greeting, raises one hand in a small friendly wave, slight smile.",
+      "emoji": "👋",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-edafd02f-b999-42a9-be68-bafbe4d2b74c.png",
+      "source": "sources/hello.png",
+      "file": "stickers/hello.png"
+    },
+    {
+      "name": "done",
+      "pose": "Confident satisfied smile, holds a clipboard with a large green pixel checkmark, other hand thumbs up.",
+      "emoji": "✅",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-a88ee322-9812-443e-9e3c-2d8e6b4e234f.png",
+      "source": "sources/done.png",
+      "file": "stickers/done.png"
+    },
+    {
+      "name": "working",
+      "pose": "Focused on typing on a small dark navy laptop held on desk-height, determined concentrating expression, tiny amber pixel spark.",
+      "emoji": "💻",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-9849a0ce-eb13-4568-a351-361b68423b70.png",
+      "source": "sources/working.png",
+      "file": "stickers/working.png"
+    },
+    {
+      "name": "reminder",
+      "pose": "Holds a small calendar tile with a simple clock icon, raises index finger as a gentle reminder, attentive expression.",
+      "emoji": "⏰",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-ceabdbaf-cbd8-43d5-9fad-decf87e69355.png",
+      "source": "sources/reminder.png",
+      "file": "stickers/reminder.png"
+    },
+    {
+      "name": "confused",
+      "pose": "Cute but adult puzzled expression, head slightly tilted, one hand by chin, small amber pixel question mark floating nearby.",
+      "emoji": "🤔",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-d13ae8d0-4055-435d-85b3-cd9696e8588b.png",
+      "source": "sources/confused.png",
+      "file": "stickers/confused.png"
+    },
+    {
+      "name": "thanks",
+      "pose": "Smiles with eyes gently closed, both hands around a small amber heart in front of chest, grateful expression.",
+      "emoji": "💛",
+      "generatedSource": "/home/hieurury/.codex/generated_images/01a1ac9a-22dc-7572-a28c-25ffb709c17b/exec-8ad5ba4a-7c05-40b6-8392-717c9e5a5f60.png",
+      "source": "sources/thanks.png",
+      "file": "stickers/thanks.png"
+    }
+  ],
+  "telegram": {
+    "name": "HandyOfficeSkullMember_by_hieurury_handy_bot",
+    "url": "https://t.me/addstickers/HandyOfficeSkullMember_by_hieurury_handy_bot",
+    "count": 6
+  }
+}

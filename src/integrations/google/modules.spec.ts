@@ -20,6 +20,9 @@ it('wires both modules without a live database or Google configuration', async (
     ],
   });
   for (const name of [
+    'MailJob',
+    'RecoveryLimit',
+    'PasswordRecovery',
     'Account',
     'User',
     'Usage',
@@ -27,9 +30,11 @@ it('wires both modules without a live database or Google configuration', async (
     'Workspace',
     'GoogleConnection',
     'GoogleOAuthState',
+    'GoogleAction',
   ]) {
     builder.overrideProvider(getModelToken(name)).useValue({});
   }
+  builder.overrideProvider(require('../../mail/mail.service').MailService).useValue({ configured: () => false });
   const module = await builder.compile();
   expect(module.get(WorkspacesService)).toBeDefined();
   expect(module.get(GoogleClientFactory).enabled()).toBe(false);

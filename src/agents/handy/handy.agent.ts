@@ -1,3 +1,5 @@
+import { HANDY_CONVERSATION_PROMPT } from '../../telegram/handy-conversation';
+import { BOT_POLICY, botPolicyPrompt } from '../policy/bot-policy';
 import { BaseAgent } from '../base/base.agent';
 import { expressEmotionTool } from '../../tools/emotions/handy';
 import {
@@ -23,12 +25,19 @@ import infomation from './infomation';
  */
 export class HandyAgent extends BaseAgent {
   readonly name = 'handy';
-  readonly role = 'Quản lý lịch trình';
-  readonly description = 'Quản lý công việc, lịch trình sự kiện và kế hoạch cá nhân. Nhanh chóng, hiệu quả, dứt khoát và chuẩn mực.';
-  readonly personality = 'Lạnh lùng, ít nói, làm việc nhanh gọn và chuẩn xác. Đam mê Anime & văn hoá Nhật Bản. Ghét người than vãn.';
-  readonly relationships = 'Tôn trọng trật tự làm việc chuyên nghiệp, phối hợp nhịp nhàng với Administrator và các thành viên khác.';
+  readonly role = BOT_POLICY.handy.role;
+  readonly description = BOT_POLICY.handy.description;
+  readonly personality =
+    'Điềm tĩnh, hơi lạnh, quan tâm kín đáo; vui buồn và trêu nhẹ theo ngữ cảnh, chuyên nghiệp khi làm việc. Thích anime và văn hóa Nhật.';
+  readonly relationships =
+    'Tôn trọng trật tự làm việc chuyên nghiệp, phối hợp nhịp nhàng với Administrator và các thành viên khác.';
   readonly model = 'google-genai:gemini-3.1-flash-lite';
-  readonly systemPrompt = infomation;
+  readonly systemPrompt =
+    infomation +
+    '\n' +
+    botPolicyPrompt('handy') +
+    '\n' +
+    HANDY_CONVERSATION_PROMPT;
 
   get privateTools() {
     return [expressEmotionTool];

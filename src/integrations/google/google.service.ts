@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -27,6 +28,7 @@ const credentialBinding = (owner: string, subject: string) =>
   `google:${owner}:${subject}`;
 @Injectable()
 export class GoogleService {
+  private readonly logger = new Logger(GoogleService.name);
   constructor(
     @InjectModel(GoogleConnection.name)
     private readonly connections: Model<GoogleConnection>,
@@ -52,9 +54,17 @@ export class GoogleService {
     const { capabilities } = validate(
       z.object({
         capabilities: z
-          .array(z.enum(['drive', 'calendar']))
+          .array(
+            z.enum([
+              'drive',
+              'calendar',
+              'calendar_readonly',
+              'gmail_read',
+              'gmail_send',
+            ]),
+          )
           .min(1)
-          .max(2),
+          .max(5),
       }),
       input,
     );
@@ -99,6 +109,7 @@ export class GoogleService {
     const url = client.generateAuthUrl({
       access_type: 'offline',
       prompt: 'consent',
+      include_granted_scopes: true,
       scope: scopes,
       state,
       nonce,
@@ -141,8 +152,19 @@ export class GoogleService {
     const owner = await this.users.userModel
       .findOne({ _id: state.ownerUserId, accountId: state.ownerAccountId })
       .exec();
-    if (!active || !owner || owner.permission_level < 1)
-      throw new ForbiddenException('Account no longer has access');
+    if (!active || !owner || owner.permission_level < 1) {
+      const reason = !active
+        ? 'account_inactive_or_missing'
+        : !owner
+          ? 'profile_owner_mismatch'
+          : 'insufficient_permission';
+      this.logger.warn(
+        `OAuth callback rejected: ${reason}; stateAccountPresent=${!!state.ownerAccountId}; stateUserPresent=${!!state.ownerUserId}`,
+      );
+      throw new ForbiddenException(
+        `Account no longer has access (${reason}); start the connection again`,
+      );
+    }
     const client = this.factory.create();
     let tokens;
     try {

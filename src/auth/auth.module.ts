@@ -1,3 +1,12 @@
+import { MailModule } from '../mail/mail.module';
+import { RecoveryService } from './recovery.service';
+import { RecoveryLimit, RecoveryLimitSchema } from '../mail/mail.schema';
+import { MongooseModule } from '@nestjs/mongoose';
+import { PasswordService } from './password.service';
+import {
+  PasswordRecovery,
+  PasswordRecoverySchema,
+} from './password-recovery.schema';
 import { jwtTtlSeconds } from './jwt-policy';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
@@ -11,6 +20,11 @@ import { forwardRef } from '@nestjs/common';
 @Module({
   imports: [
     forwardRef(() => UsersModule),
+    MailModule,
+    MongooseModule.forFeature([
+      { name: PasswordRecovery.name, schema: PasswordRecoverySchema },
+      { name: RecoveryLimit.name, schema: RecoveryLimitSchema },
+    ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
@@ -20,8 +34,14 @@ import { forwardRef } from '@nestjs/common';
       inject: [ConfigService],
     }),
   ],
-  providers: [AuthService, AuthGuard],
+  providers: [AuthService, AuthGuard, PasswordService, RecoveryService],
   controllers: [AuthController],
-  exports: [AuthService, JwtModule, AuthGuard],
+  exports: [
+    AuthService,
+    JwtModule,
+    AuthGuard,
+    PasswordService,
+    RecoveryService,
+  ],
 })
 export class AuthModule {}

@@ -20,7 +20,29 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
-    const token = this.extractTokenFromHeader(request);
+    const bearer = this.extractTokenFromHeader(request);
+    const cookie = request.headers.cookie
+      ?.split(';')
+      .map((x: string) => x.trim())
+      .find((x: string) => x.startsWith('skull_session='))
+      ?.slice(14);
+    const token = bearer || cookie;
+    if (
+      !bearer &&
+      cookie &&
+      !['GET', 'HEAD', 'OPTIONS'].includes(request.method)
+    ) {
+      const origin = request.headers.origin;
+      const allowed = new Set(
+        [
+          process.env.APP_PUBLIC_URL,
+          'http://' + request.headers.host,
+          'https://' + request.headers.host,
+        ].filter(Boolean),
+      );
+      if (!origin || !allowed.has(origin))
+        throw new UnauthorizedException('Yêu cầu không hợp lệ.');
+    }
     if (!token) {
       throw new UnauthorizedException('Missing authorization token');
     }
@@ -39,6 +61,11 @@ export class AuthGuard implements CanActivate {
           'Account is inactive, frozen or deleted',
         );
       }
+
+      if ((payload.ver || 0) !== (account.authVersion || 0))
+        throw new UnauthorizedException(
+          'Mật khẩu đã thay đổi. Vui lòng đăng nhập lại.',
+        );
 
       // Lấy thông tin user mới nhất & tự động trigger daily reset nếu có
       const userDetail = await this.usersService.getUserAndCheckReset(
